@@ -39,22 +39,50 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.api
     container_name: researchpilot-api
     restart: always
+    command: >
+      sh -c "alembic upgrade head && uvicorn services.api.src.main:app --host 0.0.0.0 --port 8000"
     environment:
       - DATABASE_URL=postgresql+psycopg://postgres:postgrespassword@postgres:5432/researchpilot
       - REDIS_URL=redis://redis:6379/0
-      - TASK_EXECUTION_MODE=in_process
+      - TASK_EXECUTION_MODE=celery
       - OBJECT_STORAGE_DRIVER=local
       - OBJECT_STORAGE_LOCAL_DIR=/app/storage/documents
       - EMBEDDING_PROVIDER=local
       - EMBEDDING_MODEL=all-MiniLM-L6-v2
       - LLM_PROVIDER=mock
       - LLM_MODEL=gpt-4o-mini
+      - USE_RERANKER=true
       - AUTH_SECRET=production-secret-must-be-min-32-chars-long-secure
       - PORT=8000
       - HOST=0.0.0.0
       - ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
     ports:
       - "8000:8000"
+    volumes:
+      - storage_data:/app/storage/documents
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    container_name: researchpilot-worker
+    restart: always
+    command: >
+      celery -A services.api.src.worker.celery_app worker --loglevel=info --concurrency=2
+    environment:
+      - DATABASE_URL=postgresql+psycopg://postgres:postgrespassword@postgres:5432/researchpilot
+      - REDIS_URL=redis://redis:6379/0
+      - TASK_EXECUTION_MODE=celery
+      - OBJECT_STORAGE_DRIVER=local
+      - OBJECT_STORAGE_LOCAL_DIR=/app/storage/documents
+      - EMBEDDING_PROVIDER=local
+      - EMBEDDING_MODEL=all-MiniLM-L6-v2
+      - LLM_PROVIDER=mock
     volumes:
       - storage_data:/app/storage/documents
     depends_on:

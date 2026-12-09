@@ -1,37 +1,52 @@
 {
   "Dense Retrieval": {
-    "recall@1": 0.75,
-    "recall@3": 0.9062,
-    "recall@5": 0.9062,
-    "mrr": 0.8229,
-    "ndcg@5": 0.9234,
+    "recall@1": 0.5938,
+    "recall@3": 0.875,
+    "recall@5": 1.0,
+    "mrr": 0.738,
+    "ndcg@5": 0.8407,
     "citation_validity": 1.0,
     "citation_support": 1.0,
-    "answer_correctness": 0.5021,
-    "abstention_accuracy": 0.625,
-    "p50_latency_ms": 26.89,
-    "p95_latency_ms": 32.72,
-    "retrieval_p50_ms": 25.1,
-    "retrieval_p95_ms": 30.87,
-    "avg_input_tokens": 685.5,
-    "avg_output_tokens": 34.3,
-    "est_cost_per_query_usd": "$0.000123",
+    "answer_correctness": 0.7896,
+    "abstention_accuracy": 0.975,
+    "p50_latency_ms": 35.09,
+    "p95_latency_ms": 45.46,
+    "retrieval_p50_ms": 29.22,
+    "retrieval_p95_ms": 36.68,
+    "avg_input_tokens": 633.0,
+    "avg_output_tokens": 83.4,
+    "est_cost_per_query_usd": "$0.000145",
+    "corpus_chunks": 15,
+    "ingest_stats": {
+      "lsm_storage_engine.txt": {
+        "chunks": 4,
+        "duration_ms": 14790.63
+      },
+      "raft_consensus.txt": {
+        "chunks": 6,
+        "duration_ms": 347.27
+      },
+      "vector_indexing_hnsw.txt": {
+        "chunks": 5,
+        "duration_ms": 315.81
+      }
+    },
     "categories": {
       "direct_factual": {
         "avg_recall5": 1.0,
-        "avg_correctness": 0.8333
+        "avg_correctness": 0.8667
       },
       "multi_passage": {
         "avg_recall5": 1.0,
-        "avg_correctness": 0.375
+        "avg_correctness": 0.8125
       },
       "cross_document": {
-        "avg_recall5": 0.5,
-        "avg_correctness": 0.0417
+        "avg_recall5": 1.0,
+        "avg_correctness": 0.4444
       },
       "conflicting_nuanced": {
         "avg_recall5": 1.0,
-        "avg_correctness": 0.375
+        "avg_correctness": 0.9375
       },
       "section_specific": {
         "avg_recall5": 1.0,
@@ -39,27 +54,42 @@
       },
       "unanswerable_abstain": {
         "avg_recall5": 1.0,
-        "avg_correctness": 0.625
+        "avg_correctness": 1.0
       }
     }
   },
   "Hybrid Retrieval (RRF)": {
-    "recall@1": 0.7812,
-    "recall@3": 0.9062,
-    "recall@5": 0.9062,
-    "mrr": 0.8438,
-    "ndcg@5": 0.939,
+    "recall@1": 0.625,
+    "recall@3": 0.75,
+    "recall@5": 0.9375,
+    "mrr": 0.7297,
+    "ndcg@5": 0.8203,
     "citation_validity": 1.0,
     "citation_support": 1.0,
-    "answer_correctness": 0.5021,
-    "abstention_accuracy": 0.625,
-    "p50_latency_ms": 30.03,
-    "p95_latency_ms": 36.39,
-    "retrieval_p50_ms": 28.35,
-    "retrieval_p95_ms": 34.38,
-    "avg_input_tokens": 685.5,
-    "avg_output_tokens": 34.3,
-    "est_cost_per_query_usd": "$0.000123",
+    "answer_correctness": 0.7825,
+    "abstention_accuracy": 0.95,
+    "p50_latency_ms": 42.36,
+    "p95_latency_ms": 54.13,
+    "retrieval_p50_ms": 36.7,
+    "retrieval_p95_ms": 49.59,
+    "avg_input_tokens": 639.9,
+    "avg_output_tokens": 82.5,
+    "est_cost_per_query_usd": "$0.000146",
+    "corpus_chunks": 15,
+    "ingest_stats": {
+      "lsm_storage_engine.txt": {
+        "chunks": 4,
+        "duration_ms": 14790.63
+      },
+      "raft_consensus.txt": {
+        "chunks": 6,
+        "duration_ms": 347.27
+      },
+      "vector_indexing_hnsw.txt": {
+        "chunks": 5,
+        "duration_ms": 315.81
+      }
+    },
     "categories": {
       "direct_factual": {
         "avg_recall5": 1.0,
@@ -67,59 +97,74 @@
       },
       "multi_passage": {
         "avg_recall5": 1.0,
-        "avg_correctness": 0.375
+        "avg_correctness": 0.8187
       },
       "cross_document": {
-        "avg_recall5": 0.5,
-        "avg_correctness": 0.0417
+        "avg_recall5": 0.8333,
+        "avg_correctness": 0.4444
       },
       "conflicting_nuanced": {
         "avg_recall5": 1.0,
-        "avg_correctness": 0.375
+        "avg_correctness": 0.9375
       },
       "section_specific": {
-        "avg_recall5": 1.0,
+        "avg_recall5": 0.75,
         "avg_correctness": 0.5
       },
       "unanswerable_abstain": {
         "avg_recall5": 1.0,
-        "avg_correctness": 0.625
+        "avg_correctness": 1.0
       }
     }
   },
   "Hybrid + Reranking": {
-    "recall@1": 0.8438,
-    "recall@3": 0.9062,
-    "recall@5": 0.9062,
-    "mrr": 0.875,
-    "ndcg@5": 0.962,
+    "recall@1": 0.625,
+    "recall@3": 0.8125,
+    "recall@5": 0.9688,
+    "mrr": 0.7391,
+    "ndcg@5": 0.8571,
     "citation_validity": 1.0,
     "citation_support": 1.0,
-    "answer_correctness": 0.5333,
-    "abstention_accuracy": 0.625,
-    "p50_latency_ms": 29.12,
-    "p95_latency_ms": 35.45,
-    "retrieval_p50_ms": 27.45,
-    "retrieval_p95_ms": 32.68,
-    "avg_input_tokens": 685.5,
-    "avg_output_tokens": 34.4,
-    "est_cost_per_query_usd": "$0.000123",
+    "answer_correctness": 0.7846,
+    "abstention_accuracy": 0.975,
+    "p50_latency_ms": 41.94,
+    "p95_latency_ms": 58.36,
+    "retrieval_p50_ms": 35.11,
+    "retrieval_p95_ms": 50.71,
+    "avg_input_tokens": 649.0,
+    "avg_output_tokens": 85.1,
+    "est_cost_per_query_usd": "$0.000148",
+    "corpus_chunks": 15,
+    "ingest_stats": {
+      "lsm_storage_engine.txt": {
+        "chunks": 4,
+        "duration_ms": 14790.63
+      },
+      "raft_consensus.txt": {
+        "chunks": 6,
+        "duration_ms": 347.27
+      },
+      "vector_indexing_hnsw.txt": {
+        "chunks": 5,
+        "duration_ms": 315.81
+      }
+    },
     "categories": {
       "direct_factual": {
         "avg_recall5": 1.0,
-        "avg_correctness": 0.9333
+        "avg_correctness": 0.8667
       },
       "multi_passage": {
         "avg_recall5": 1.0,
-        "avg_correctness": 0.4062
+        "avg_correctness": 0.8187
       },
       "cross_document": {
-        "avg_recall5": 0.5,
-        "avg_correctness": 0.0417
+        "avg_recall5": 0.8333,
+        "avg_correctness": 0.4444
       },
       "conflicting_nuanced": {
         "avg_recall5": 1.0,
-        "avg_correctness": 0.375
+        "avg_correctness": 0.875
       },
       "section_specific": {
         "avg_recall5": 1.0,
@@ -127,7 +172,7 @@
       },
       "unanswerable_abstain": {
         "avg_recall5": 1.0,
-        "avg_correctness": 0.625
+        "avg_correctness": 1.0
       }
     }
   }

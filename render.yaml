@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: researchpilot-api
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/Dockerfile.api
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health/live
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: researchpilot-db
+          property: connectionString
+      - key: TASK_EXECUTION_MODE
+        value: in_process
+      - key: OBJECT_STORAGE_DRIVER
+        value: local
+      - key: OBJECT_STORAGE_LOCAL_DIR
+        value: /app/storage/documents
+      - key: EMBEDDING_PROVIDER
+        value: local
+      - key: EMBEDDING_MODEL
+        value: all-MiniLM-L6-v2
+      - key: LLM_PROVIDER
+        value: mock
+      - key: USE_RERANKER
+        value: "true"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "120"
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: PORT
+        value: "8000"
+      - key: HOST
+        value: 0.0.0.0
+
+databases:
+  - name: researchpilot-db
+    databaseName: researchpilot
+    user: researchpilot
+    plan: free

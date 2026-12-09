@@ -8,7 +8,7 @@ on:
 
 jobs:
   backend-test:
-    name: Backend Tests & Security Checks
+    name: Backend Tests & Quantitative Benchmarks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,22 +19,21 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
 
-      - name: Install Dependencies
+      - name: Install Backend Dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install email-validator
 
-      - name: Run Test Suite
+      - name: Run Pytest Suite (Unit, Security, Rate Limit, HTTP E2E)
         run: |
           pytest -v
 
       - name: Run Quantitative Evaluation Benchmark
         run: |
-          python -m evaluation.run
+          python -m evaluation.run --dataset evaluation/datasets/benchmark_qa.jsonl
 
-  frontend-build:
-    name: Frontend Build & Typecheck
+  frontend-test-and-build:
+    name: Frontend Unit Tests, Build & Typecheck
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +50,58 @@ jobs:
           cd apps/web
           npm install
 
-      - name: Run Next.js Build
+      - name: Run Frontend Unit Tests (Vitest)
+        run: |
+          cd apps/web
+          npm test
+
+      - name: Run Next.js Production Build
         run: |
           cd apps/web
           npm run build
+
+  e2e-playwright:
+    name: Full-Stack Playwright E2E Verification
+    needs: [backend-test, frontend-test-and-build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: apps/web/package.json
+
+      - name: Install Backend & Frontend Dependencies
+        run: |
+          pip install -r requirements.txt
+          cd apps/web && npm install && npx playwright install chromium
+
+      - name: Build Next.js App
+        run: |
+          cd apps/web && npm run build
+
+      - name: Start Backend & Frontend and Run Playwright E2E
+        env:
+          ALLOWED_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8000/api/v1
+        run: |
+          nohup python -m uvicorn services.api.src.main:app --host 127.0.0.1 --port 8000 > api.log 2>&1 &
+          cd apps/web
+          nohup npm run start > web.log 2>&1 &
+          cd ../..
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8000/health/live && curl -fsS http://127.0.0.1:3000 > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          cd apps/web && npx playwright test

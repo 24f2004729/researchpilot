@@ -19,7 +19,6 @@ ALLOWED_MIME_TYPES = {
     "text/markdown",
     "application/octet-stream",
 }
-MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024  # 25 MB
 
 
 class DocumentService:
@@ -35,8 +34,10 @@ class DocumentService:
         if len(content) == 0:
             raise ValueError("Uploaded file is empty.")
 
-        if len(content) > MAX_FILE_SIZE_BYTES:
-            raise ValueError(f"File size exceeds maximum limit of 25 MB (was {len(content)} bytes).")
+        max_bytes = settings.MAX_UPLOAD_SIZE_BYTES
+        if len(content) > max_bytes:
+            max_mb = max_bytes / (1024 * 1024)
+            raise ValueError(f"File size exceeds maximum limit of {max_mb:.1f} MB (was {len(content)} bytes).")
 
         # Signature check for PDF: magic bytes %PDF
         if ext == "pdf" and not content.startswith(b"%PDF"):

@@ -4,7 +4,9 @@ from typing import List, Optional, Dict, Any, AsyncGenerator
 from sqlalchemy.orm import Session
 from ..models.chat import Conversation, Message, MessageCitation
 from ..models.document import Document
+from ..config import settings
 from ..rag.retrieval.hybrid import hybrid_search, FusedCandidate
+from ..rag.retrieval.reranker import get_reranker
 from ..rag.embeddings import get_embedding_provider
 from ..rag.generation import get_llm_provider, GroundedAnswer, Citation
 
@@ -44,6 +46,34 @@ class ChatService:
 
         return docs
 
+    @staticmethod
+    def retrieve_context(
+        db: Session,
+        workspace_id: str,
+        question: str,
+        document_ids: Optional[List[str]] = None,
+    ) -> List[FusedCandidate]:
+        """Executes hybrid retrieval followed by optional post-retrieval reranking."""
+        embedder = get_embedding_provider()
+        pool_limit = settings.RETRIEVAL_TOP_K if settings.USE_RERANKER else settings.RERANK_TOP_K
+        candidates = hybrid_search(
+            db=db,
+            workspace_id=workspace_id,
+            query_text=question,
+            embedder=embedder,
+            document_ids=document_ids,
+            candidate_pool_size=settings.RETRIEVAL_TOP_K,
+            top_k=pool_limit,
+        )
+        if settings.USE_RERANKER and len(candidates) > 1:
+            candidates = get_reranker().rerank(
+                query=question,
+                candidates=candidates,
+                top_k=settings.RERANK_TOP_K,
+                preserve_doc_diversity=(document_ids is None or len(document_ids) != 1),
+            )
+        return candidates[:settings.RERANK_TOP_K]
+
     @classmethod
     def answer_question(
         cls,
@@ -58,7 +88,7 @@ class ChatService:
         Executes end-to-end question answering:
         1. Authorize workspace and verify selected documents
         2. Record user message
-        3. Execute hybrid retrieval
+        3. Execute hybrid retrieval + optional reranking
         4. Generate grounded answer
         5. Validate citations
         6. Persist assistant message and citation links
@@ -89,13 +119,11 @@ class ChatService:
         db.add(user_msg)
         db.commit()
 
-        # 4. Hybrid retrieval
-        embedder = get_embedding_provider()
-        candidates = hybrid_search(
+        # 4. Hybrid retrieval (+ reranking)
+        candidates = cls.retrieve_context(
             db=db,
             workspace_id=workspace_id,
-            query_text=question,
-            embedder=embedder,
+            question=question,
             document_ids=document_ids,
         )
 
@@ -168,14 +196,12 @@ class ChatService:
         db.add(user_msg)
         db.commit()
 
-        # 3. Retrieval
+        # 3. Retrieval + reranking
         yield {"type": "status", "stage": "retrieving"}
-        embedder = get_embedding_provider()
-        candidates = hybrid_search(
+        candidates = cls.retrieve_context(
             db=db,
             workspace_id=workspace_id,
-            query_text=question,
-            embedder=embedder,
+            question=question,
             document_ids=document_ids,
         )
 

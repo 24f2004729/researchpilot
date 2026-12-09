@@ -1,6 +1,9 @@
 import time
 import uuid
 import logging
+import threading
+from collections import deque
+from typing import Dict, Deque
 from fastapi import FastAPI, Request, HTTPException, status
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,6 +20,35 @@ logger = logging.getLogger("researchpilot")
 
 # Ensure database tables exist
 Base.metadata.create_all(bind=engine)
+
+
+class SlidingWindowRateLimiter:
+    """Thread-safe per-client sliding-window (60s) rate limiter."""
+    def __init__(self, max_requests_per_minute: int) -> None:
+        self.max_requests = max_requests_per_minute
+        self.window_seconds = 60.0
+        self._hits: Dict[str, Deque[float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, client_key: str) -> tuple[bool, int]:
+        now = time.monotonic()
+        cutoff = now - self.window_seconds
+        with self._lock:
+            q = self._hits.setdefault(client_key, deque())
+            while q and q[0] < cutoff:
+                q.popleft()
+            if len(q) >= self.max_requests:
+                return False, 0
+            q.append(now)
+            return True, max(0, self.max_requests - len(q))
+
+    def reset(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+
+rate_limiter = SlidingWindowRateLimiter(settings.RATE_LIMIT_PER_MINUTE)
+_RATE_LIMIT_EXEMPT_PATHS = {"/health/live", "/health/ready", "/docs", "/redoc", "/openapi.json"}
 
 app = FastAPI(
     title="ResearchPilot API",
@@ -37,16 +69,43 @@ app.add_middleware(
 
 
 @app.middleware("http")
-async def request_tracing_middleware(request: Request, call_next):
+async def request_tracing_and_rate_limit_middleware(request: Request, call_next):
     request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
     request.state.request_id = request_id
     start_time = time.perf_counter()
+
+    # Enforce sliding-window rate limits on API endpoints
+    if settings.RATE_LIMIT_ENABLED and request.url.path not in _RATE_LIMIT_EXEMPT_PATHS and request.method != "OPTIONS":
+        client_host = request.client.host if request.client else "unknown"
+        allowed, remaining = rate_limiter.allow(client_host)
+        if not allowed:
+            return JSONResponse(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                content={
+                    "error": {
+                        "code": "RATE_LIMIT_EXCEEDED",
+                        "message": f"Rate limit of {settings.RATE_LIMIT_PER_MINUTE} requests/minute exceeded.",
+                        "request_id": request_id,
+                    }
+                },
+                headers={
+                    "X-Request-ID": request_id,
+                    "Retry-After": "60",
+                    "X-RateLimit-Limit": str(settings.RATE_LIMIT_PER_MINUTE),
+                    "X-RateLimit-Remaining": "0",
+                },
+            )
+    else:
+        remaining = settings.RATE_LIMIT_PER_MINUTE
 
     response = await call_next(request)
 
     duration_ms = (time.perf_counter() - start_time) * 1000
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Response-Time-Ms"] = f"{duration_ms:.2f}"
+    if settings.RATE_LIMIT_ENABLED and request.url.path not in _RATE_LIMIT_EXEMPT_PATHS:
+        response.headers["X-RateLimit-Limit"] = str(settings.RATE_LIMIT_PER_MINUTE)
+        response.headers["X-RateLimit-Remaining"] = str(remaining)
 
     # Structured metadata logging (never log document contents or tokens)
     logger.info(

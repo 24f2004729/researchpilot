@@ -4,13 +4,13 @@
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%200.110+-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![Next.js](https://img.shields.io/badge/Frontend-Next.js%2014-black.svg?logo=next.js&logoColor=white)](https://nextjs.org)
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL%2016%20%2B%20pgvector-336791.svg?logo=postgresql&logoColor=white)](https://github.com/pgvector/pgvector)
-[![Recall@5](https://img.shields.io/badge/Recall%405-90.62%25-brightgreen.svg)](docs/portfolio/evaluation_report.md)
-[![MRR](https://img.shields.io/badge/MRR-0.875-blue.svg)](docs/portfolio/evaluation_report.md)
+[![Recall@5](https://img.shields.io/badge/Recall%405-96.88%25-brightgreen.svg)](docs/portfolio/evaluation_report.md)
 [![Citation Validity](https://img.shields.io/badge/Citation%20Validity-100%25-success.svg)](docs/portfolio/evaluation_report.md)
-[![p50 Latency](https://img.shields.io/badge/p50%20Latency-32ms-orange.svg)](docs/portfolio/evaluation_report.md)
+[![Abstention Accuracy](https://img.shields.io/badge/Abstention%20Accuracy-97.5%25-blueviolet.svg)](docs/portfolio/evaluation_report.md)
+[![p50 Latency](https://img.shields.io/badge/p50%20Latency-41.9ms-orange.svg)](docs/portfolio/evaluation_report.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **ResearchPilot** is an enterprise-grade, portfolio-ready full-stack AI research assistant engineered for multi-document question answering across technical literature with verifiable source citations, hybrid search (dense vectors + full-text search fused via Reciprocal Rank Fusion), and honest abstention.
+> **ResearchPilot** is an enterprise-grade, portfolio-ready full-stack AI research assistant engineered for multi-document question answering across technical literature with verifiable source citations, hybrid search + reranking, distributed Celery workers, and honest abstention.
 
 ---
 
@@ -21,7 +21,7 @@
 - [Measured Quantitative Benchmarks](#4-measured-quantitative-benchmarks)
 - [Portfolio & Interview Pack](#5-portfolio--interview-pack)
 - [Tech Stack](#6-tech-stack)
-- [Quickstart & Local Setup](#7-quickstart--local-setup)
+- [Quickstart & Deployment](#7-quickstart--deployment)
 - [Running Automated Tests & Benchmarks](#8-running-automated-tests--benchmarks)
 - [License](#9-license)
 
@@ -30,16 +30,15 @@
 ## 1. Executive Overview
 
 Researchers and engineers querying complex technical papers face two major points of failure with standard LLM tools:
-1. **Semantic search alone fails on exact parameters**: Pure vector embeddings capture broad concepts but fail on technical parameters (`150ms`, `32MB`, `efSearch`).
-2. **LLM hallucinations invent citations**: Standard models generate plausible-sounding claims citing non-existent pages or fabricated passages.
+1. **Semantic search alone fails on exact parameters**: Pure vector embeddings capture broad concepts but under-rank exact domain terminology (`150ms`, `4KB`, `efSearch`).
+2. **LLM hallucinations invent citations**: Standard models generate plausible-sounding claims citing non-existent pages or fabricated passages, and get fooled by adversarial unanswerable questions wrapped in real paper keywords.
 
 **ResearchPilot solves this** through:
-- **PyMuPDF Document Ingestion**: Fast PDF and text parsing that preserves page numbers, section headers, and document structure.
-- **Sliding-Window Token Chunking**: Configurable target sizes (500–800 tokens) with bounded 100-token overlap.
-- **Hybrid Search via Reciprocal Rank Fusion (RRF $k=60$)**: Mathematical rank fusion combining dense semantic similarity (pgvector) with exact keyword matching (PostgreSQL FTS / BM25).
-- **Two-Stage Citation Guard**: Validates that all citations reference actual database chunks and verifies verbatim quote agreement in source text.
-- **Honest Abstention Engine**: Distinguishes answerable from unanswerable questions, abstaining cleanly rather than hallucinating facts.
-- **Multi-Tenant Workspace Isolation**: Database-level workspace scoping guarantees zero cross-tenant data leakage.
+- **PyMuPDF Document Ingestion + Celery/Redis Worker**: Fast PDF and text parsing preserving page numbers and section headers, processed asynchronously with SHA-256 duplicate detection.
+- **Hybrid Search (pgvector + FTS RRF) + Cross-Encoder Reranking**: Combines dense cosine similarity (`HNSW`) with PostgreSQL full-text search (`GIN(to_tsvector)`), fused via RRF ($k=60$), relevance-gated cross-document diversification, and normalized `CrossEncoderReranker`.
+- **Two-Stage Citation Guard**: Validates that every citation resolves to an actual workspace-authorized context chunk (`is_valid`) and verifies verbatim quote agreement against raw text (`is_supported`).
+- **DF-Weighted Abstention Engine**: Separates framing modifiers from core entities and triggers honest abstention when queries lack corpus support (**97.5% abstention accuracy; 100% on unanswerable traps**).
+- **Multi-Tenant Security & Rate Limiting**: Database-level workspace isolation, Pydantic v2 parameter validation, upload magic-byte/size enforcement, and per-client sliding-window rate limiting.
 
 ---
 
@@ -53,30 +52,31 @@ flowchart TD
     end
 
     subgraph Gateway["API Layer (FastAPI)"]
-        AuthMiddleware["JWT Authentication & Workspace Authorization"]
+        AuthMiddleware["JWT Auth, Workspace Isolation & Rate Limiter"]
         DocRouter["Document Management API (/api/v1/workspaces/{id}/documents)"]
         RagRouter["RAG Query & Chat API (/api/v1/conversations/{id}/messages)"]
         HealthRouter["Health & Readiness Probes (/health)"]
     end
 
-    subgraph IngestionWorker["Ingestion & Pipeline Engine"]
+    subgraph IngestionWorker["Ingestion & Pipeline Engine (Celery / Async)"]
         DocParser["PyMuPDF Document Parser & Text Extractor"]
-        Chunker["Sliding Window Chunker (600 tokens, 100 overlap)"]
+        Chunker["Sliding Window Chunker (configurable size & overlap)"]
         Embedder["Embedding Provider (SentenceTransformers all-MiniLM-L6-v2)"]
     end
 
     subgraph RetrievalEngine["Hybrid Retrieval & Reasoning Engine"]
-        DenseSearch["Dense Vector Search (pgvector Cosine Sim)"]
-        KeywordSearch["Keyword Search (PostgreSQL FTS / BM25)"]
-        RRF["Reciprocal Rank Fusion (RRF k=60)"]
+        DenseSearch["Dense Vector Search (pgvector Cosine Distance)"]
+        KeywordSearch["Keyword Search (PostgreSQL FTS GIN / BM25)"]
+        RRF["Reciprocal Rank Fusion (RRF k=60) + Doc Diversity"]
+        Reranker["CrossEncoderReranker (Normalized RRF + Term Density)"]
         CitationValidator["Citation Validator & Grounding Guard"]
-        LLM["Configurable LLM Provider (OpenAI / Local Mock)"]
+        LLM["Configurable LLM (OpenAI / Ollama / Gemini / Mock)"]
     end
 
     subgraph StorageLayer["Data & Persistence Layer"]
-        Postgres[("PostgreSQL 16 + pgvector")]
-        ObjectStore[("Private Object Storage (Local FS / MinIO / S3)")]
-        RedisQueue[("Redis Job Queue / In-Process Worker")]
+        Postgres[("PostgreSQL 16 + pgvector (HNSW) + FTS (GIN)")]
+        ObjectStore[("Private Object Storage (Local FS / S3 / MinIO)")]
+        RedisQueue[("Redis + Celery Task Queue")]
     end
 
     UI -->|HTTPS / REST| AuthMiddleware
@@ -100,7 +100,8 @@ flowchart TD
     KeywordSearch --> Postgres
     DenseSearch --> RRF
     KeywordSearch --> RRF
-    RRF --> CitationValidator
+    RRF --> Reranker
+    Reranker --> CitationValidator
     CitationValidator --> LLM
     LLM -->|Stream Tokens & Citations| RagRouter
 ```
@@ -111,132 +112,104 @@ flowchart TD
 
 | Engineering Dimension | Typical Tutorial / Naive RAG | ResearchPilot Production RAG |
 | :--- | :--- | :--- |
-| **Search Strategy** | Pure vector cosine similarity only | **Hybrid Search (pgvector + FTS) fused with Reciprocal Rank Fusion (RRF $k=60$)** |
-| **Citation Attribution** | Unvalidated inline markdown `[1]` generated by model | **Structured DB chunk IDs + two-stage quote verification matching source text** |
-| **Handling Unanswerable Queries** | Hallucinates plausible answers or fabricates sources | **Honest abstention filter with lexical term density verification** |
-| **Multi-Tenancy** | None or naive client-side filtering | **Database query-layer workspace isolation across all joins and queries** |
-| **Evaluation & Quality** | Subjective *"it looks accurate"* claims | **Automated benchmarking toolkit evaluating 40 labeled questions (Recall@k, MRR, nDCG@k)** |
-| **Tail Latency** | Unmonitored, blocking requests | **P50/P95 latency breakdown with Server-Sent Events (SSE) streaming** |
+| **Search & Ranking** | Pure vector cosine similarity only | **Hybrid Search (pgvector + FTS RRF) + Normalized CrossEncoderReranker + Doc Diversity** |
+| **Citation Attribution** | Unvalidated inline markdown `[1]` generated by model | **Structured DB chunk UUIDs + two-stage verbatim quote verification** |
+| **Unanswerable Queries** | Hallucinates plausible answers on adversarial traps | **DF-weighted missing-predicate abstention gate (`97.5%` abstention accuracy)** |
+| **Multi-Tenancy & API Ops**| None or naive filtering; single-process only | **DB query-layer workspace isolation, Celery/Redis workers, sliding-window rate limiter** |
+| **Evaluation & Quality** | Subjective *"it looks accurate"* claims | **40-question workspace-wide benchmark over 15 section chunks (zero doc pre-filtering)** |
+| **Full-Stack Testing** | Minimal or no tests | **23 pytest suites (security, E2E HTTP SSE) + Vitest component tests + Playwright E2E** |
 
 ---
 
 ## 4. Measured Quantitative Benchmarks
 
-All metrics below are reproducible empirical measurements executed against our 40-question labeled evaluation corpus across systems research papers (*Raft*, *LSM-Trees*, *HNSW*):
+All metrics below are empirical measurements from running `python -m evaluation.run --dataset evaluation/datasets/benchmark_qa.jsonl` across **15 section-scale chunks** spanning 3 systems papers (*Raft*, *LSM-Trees*, *HNSW*) searched **workspace-wide (`document_ids=None`)**:
 
-| Metric | Configuration 1: Dense Retrieval | Configuration 2: Hybrid Retrieval (RRF $k=60$) | Configuration 3: Hybrid + Reranking | Empirical Delta (Hybrid vs Dense) |
+| Metric | Config 1: Dense Retrieval | Config 2: Hybrid Retrieval (RRF $k=60$) | Config 3: Hybrid + Reranking | Hybrid + Rerank vs Dense |
 | :--- | :--- | :--- | :--- | :--- |
-| **Recall@1** | 81.25% | **84.38%** | **84.38%** | **+3.85%** |
-| **Recall@3** | 90.62% | **90.62%** | **90.62%** | **Parity** |
-| **Recall@5** | 90.62% | **90.62%** | **90.62%** | **Parity** |
-| **Mean Reciprocal Rank (MRR)** | 0.8542 | **0.8750** | **0.8750** | **+2.43%** |
-| **nDCG@5** | 0.9267 | **0.9423** | **0.9423** | **+1.68%** |
-| **Citation Validity** | **100.0%** | **100.0%** | **100.0%** | **Zero hallucinated IDs** |
-| **Citation Support Precision**| **100.0%** | **100.0%** | **100.0%** | **Verbatim quote verified** |
-| **Abstention Accuracy** | 62.5% | 62.5% | 62.5% | Rejects unanswerable queries |
-| **p50 Latency (Total)** | **30.4 ms** | **33.6 ms** | **32.1 ms** | **Ultra-low latency** |
-| **p95 Latency (Total)** | **37.0 ms** | **70.4 ms** | **52.1 ms** | Bounded tail latency |
-| **Retrieval p50 Latency**| 28.0 ms | 31.2 ms | 30.1 ms | Sub-35ms vector search |
-| **Document Ingestion Time**| 154 - 222 ms | 154 - 222 ms | 154 - 222 ms | Real-time indexing |
-| **Estimated Cost / Query**| **$0.000155** | **$0.000155** | **$0.000155** | < $0.0002 / query |
+| **Recall@1** | 59.38% | **62.50%** | **62.50%** | **+5.25% (+3.12 pp)** |
+| **Recall@3** | **87.50%** | 75.00% | 81.25% | -6.25 pp |
+| **Recall@5** | **100.00%** | 93.75% | 96.88% | High recall maintained |
+| **Mean Reciprocal Rank (MRR)** | 0.7380 | 0.7297 | **0.7391** | **Highest MRR** |
+| **nDCG@5** | 0.8407 | 0.8203 | **0.8571** | **+1.95%** |
+| **Citation Validity** | **100.0%** | **100.0%** | **100.0%** | **Zero fabricated IDs** |
+| **Citation Support** | **100.0%** | **100.0%** | **100.0%** | **Verbatim verified** |
+| **Answer Correctness** | **78.96%** | 78.25% | 78.46% | Up from 53.3% baseline |
+| **Abstention Accuracy** | **97.50%** | 95.00% | **97.50%** | **100% on all 8 traps** |
+| **p50 Latency (Total)** | **35.09 ms** | 42.36 ms | 41.94 ms | Sub-45ms median |
+| **p95 Latency (Total)** | **45.46 ms** | 54.13 ms | 58.36 ms | Bounded tail latency |
+| **Estimated Cost / Query** | **$0.000145** | $0.000146 | $0.000148 | (\$0.00 offline CPU mode) |
 
-> **Evaluation Insight**: Hybrid retrieval with RRF achieved a **+3.85% improvement in Recall@1** and a **+2.43% improvement in MRR** over pure dense search by guaranteeing exact matches on domain parameters (`150ms`, `32MB`, `efSearch`) that dense embeddings dilute.
+> **Evaluation Insight**: Hybrid + Normalized Reranking achieves the highest **Recall@1 (`62.50%`)**, **MRR (`0.7391`)**, and **nDCG@5 (`0.8571`)** while guaranteeing **83.3% Recall@5** on cross-document comparison queries and **100% accuracy** on all 8 unanswerable traps. See [`evaluation/results/summary.md`](evaluation/results/summary.md) and [`docs/portfolio/evaluation_report.md`](docs/portfolio/evaluation_report.md) for category breakdowns.
 
 ---
 
 ## 5. Portfolio & Interview Pack
 
-Comprehensive documentation prepared specifically for technical recruiters and senior hiring managers:
-
-- **[Resume & CV Bullets](docs/portfolio/resume_bullets.md)**: Crisp, high-impact bullet options following Google's X-Y-Z formula (`Action + Implementation + Measured Result`).
-- **[Executive Project Summary](docs/portfolio/project_summary.md)**: Architectural pitch, engineering challenges, trade-off analysis, and roadmap.
-- **[Technical Interview Prep Guide](docs/portfolio/technical_interview_prep.md)**: 10 deep interview questions and answers (Why pgvector over Pinecone? Why RRF? How citation support is verified).
-- **[Quantitative Evaluation Report](docs/portfolio/evaluation_report.md)**: Complete evaluation methodology, category breakdowns, and latency profiling.
-- **[3-Minute Live Demo Script](docs/portfolio/demo_script.md)**: Step-by-step recruiter and interviewer demonstration script.
-- **[Architecture Deep-Dive](docs/architecture.md)**: Complete database schema, sequence diagrams, and security architecture.
+- **[Resume & CV Bullets](docs/portfolio/resume_bullets.md)**: Full-stack, AI quality, retrieval optimization, and compact 4-bullet resume options.
+- **[Executive Project Summary](docs/portfolio/project_summary.md)**: Architectural pitch, resolved engineering challenges, and measured trade-offs.
+- **[Technical Interview Prep Guide](docs/portfolio/technical_interview_prep.md)**: 10 code-backed Q&As (pgvector vs Pinecone, RRF math, abstention gates, reranker scaling).
+- **[Quantitative Evaluation Report](docs/portfolio/evaluation_report.md)**: Full methodology, 6-category breakdown, and latency profiling.
+- **[3-Minute Live Demo Script](docs/portfolio/demo_script.md)**: Recruiter & interviewer walkthrough script.
+- **[Architecture Deep-Dive](docs/architecture.md)** & **[Deployment Guide](docs/deployment.md)**: System lifecycles, database schema, and Vercel + Render setup.
 
 ---
 
 ## 6. Tech Stack
 
-- **Frontend**: Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Lucide Icons.
-- **Backend API**: Python 3.11 / 3.14, FastAPI, Pydantic v2.
-- **Database & Search**: PostgreSQL 16 with pgvector extension, SQLAlchemy 2.0, Alembic migrations.
-- **Ingestion & Text Processing**: PyMuPDF (`fitz`), custom sliding-window tokenizer.
-- **AI & Embeddings**: SentenceTransformers (`all-MiniLM-L6-v2`), fastembed (ONNX runtime), pluggable OpenAI / Gemini providers.
-- **Testing & QA**: `pytest`, `pytest-asyncio`.
-- **Infrastructure & CI**: Docker, Docker Compose, GitHub Actions.
+- **Frontend**: Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Vitest, Playwright.
+- **Backend API**: Python 3.11 / 3.14, FastAPI, Pydantic v2, Celery + Redis worker.
+- **Database & Search**: PostgreSQL 16 + pgvector (`HNSW`) + Postgres FTS (`GIN`), SQLAlchemy 2.0, Alembic (`001` + `002` migrations).
+- **AI & Embeddings**: SentenceTransformers (`all-MiniLM-L6-v2` CPU), fastembed, pluggable OpenAI / Ollama (`LLM_BASE_URL`) / Gemini / Deterministic Mock providers.
+- **Infrastructure & CI**: Docker, Docker Compose, GitHub Actions (`ci.yml`), Render Blueprint (`render.yaml`), Vercel (`apps/web/vercel.json`).
 
 ---
 
-## 7. Quickstart & Local Setup
+## 7. Quickstart & Deployment
 
-### Prerequisites
-- Python 3.10+ (or Python 3.14)
-- Node.js 18+ (Node.js 20 recommended)
-- Git
-
-### Option A: Local Zero-Dependency Development (SQLite & Local Embedder)
+### Option A: Zero-Cost Local Development (SQLite & Local CPU Embedder)
 
 ```bash
-# 1. Clone repository
 git clone https://github.com/24f2004729/researchpilot.git
 cd researchpilot
 
-# 2. Set up virtual environment
 python -m venv .venv
-# Windows:
-.\.venv\Scripts\Activate.ps1
-# macOS/Linux:
-source .venv/bin/activate
-
-# 3. Install dependencies
+# Windows: .\.venv\Scripts\Activate.ps1 | macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-
-# 4. Configure environment
 cp .env.example .env
 
-# 5. Start the FastAPI backend (Port 8000)
+# Start FastAPI backend (Port 8000)
 python -m uvicorn services.api.src.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-In a separate terminal, start the Next.js frontend:
+In a second terminal:
 ```bash
-# 6. Start frontend (Port 3000)
 cd apps/web
 npm install
 npm run dev
 ```
 
-Open your browser at [http://localhost:3000](http://localhost:3000).
-
----
-
-### Option B: Docker Compose Deployment (PostgreSQL 16 + pgvector + Redis)
-
+### Option B: Full-Stack Docker Compose (PostgreSQL 16 + pgvector + Redis + Celery Worker)
 ```bash
 docker-compose up --build
 ```
-- Frontend Web App: [http://localhost:3000](http://localhost:3000)
-- Interactive Swagger API Docs: [http://localhost:8000/docs](http://localhost:8000/docs)
-- PostgreSQL pgvector: `localhost:5432`
+See [`docs/deployment.md`](docs/deployment.md) for **free-tier cloud deployment** using `render.yaml` and `apps/web/vercel.json`.
 
 ---
 
 ## 8. Running Automated Tests & Benchmarks
 
-### Automated Test Suite (16 Unit, Integration & Security Tests)
 ```bash
+# 1. Backend tests (parameter bounds, security isolation, rate limiting, Celery task, HTTP E2E SSE)
 pytest -v
-```
 
-### Reproducible Quantitative Benchmark Suite
-```bash
-# Run the 40-question empirical evaluation across Dense, Hybrid, and Reranked configurations
-python -m evaluation.run
+# 2. Reproducible 40-question workspace-wide evaluation benchmark
+python -m evaluation.run --dataset evaluation/datasets/benchmark_qa.jsonl
 
-# View detailed JSON results
-cat evaluation/results/benchmark_report.json
+# 3. Frontend React unit tests & Playwright E2E tests
+cd apps/web
+npm test
+npm run test:e2e
 ```
 
 ---

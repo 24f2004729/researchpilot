@@ -33,15 +33,18 @@ class Settings(BaseSettings):
     # AI & Embeddings
     EMBEDDING_PROVIDER: str = Field(default="local", description="'local', 'openai', 'gemini', or 'mock'")
     EMBEDDING_MODEL: str = Field(default="all-MiniLM-L6-v2")
-    EMBEDDING_DIMENSION: int = Field(default=384)
+    EMBEDDING_DIMENSION: int = Field(default=384, gt=0)
     EMBEDDING_API_KEY: Optional[str] = None
 
     # LLM
     LLM_PROVIDER: str = Field(default="mock", description="'openai', 'gemini', or 'mock'")
     LLM_MODEL: str = Field(default="gpt-4o-mini")
     LLM_API_KEY: Optional[str] = None
+    LLM_BASE_URL: Optional[str] = Field(default=None, description="Optional OpenAI-compatible base URL (e.g. Ollama)")
     LLM_TEMPERATURE: float = Field(default=0.0, ge=0.0, le=2.0)
     LLM_MAX_TOKENS: int = Field(default=1024, gt=0)
+    LLM_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0.0)
+    LLM_MAX_RETRIES: int = Field(default=2, ge=0)
 
     # RAG Settings
     CHUNK_SIZE: int = Field(default=600, gt=0, description="Target chunk size in tokens/approx words")
@@ -49,10 +52,12 @@ class Settings(BaseSettings):
     RETRIEVAL_TOP_K: int = Field(default=10, gt=0, description="Initial candidate count per search leg")
     RERANK_TOP_K: int = Field(default=5, gt=0, description="Final context chunks passed to generation")
     RRF_K: int = Field(default=60, gt=0, description="Reciprocal Rank Fusion constant")
+    USE_RERANKER: bool = Field(default=True, description="Enable CrossEncoder/semantic reranker in live RAG")
 
     # Security & Auth
     AUTH_SECRET: str = Field(default="dev-insecure-secret-key-must-change-in-production-32-chars")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=1440, gt=0)
+    RATE_LIMIT_ENABLED: bool = Field(default=True)
     RATE_LIMIT_PER_MINUTE: int = Field(default=120, gt=0)
 
     # Server

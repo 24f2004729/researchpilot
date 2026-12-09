@@ -44,8 +44,8 @@ export const UploadDialog: React.FC<Props> = ({ workspaceId, onUploaded, isOpen,
       setError('Only PDF, TXT, and Markdown files are supported.');
       return;
     }
-    if (f.size > 25 * 1024 * 1024) {
-      setError('File size must not exceed 25 MB.');
+    if (f.size > 20 * 1024 * 1024) {
+      setError('File size must not exceed 20 MB.');
       return;
     }
     setFile(f);
@@ -107,7 +107,7 @@ export const UploadDialog: React.FC<Props> = ({ workspaceId, onUploaded, isOpen,
             <p className="text-sm font-medium text-slate-700">
               {file ? file.name : 'Click to select or drag and drop document'}
             </p>
-            <p className="text-xs text-slate-500 mt-1">Supports PDF, TXT, MD up to 25 MB</p>
+            <p className="text-xs text-slate-500 mt-1">Supports PDF, TXT, MD up to 20 MB</p>
           </div>
 
           {file && (

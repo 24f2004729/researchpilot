@@ -35,7 +35,7 @@ This guide provides deep, code-backed answers to architectural, algorithmic, and
 **Answer:**
 - Dense vector embeddings excel at **conceptual and semantic queries** (e.g., "how does Raft maintain safety?" matches "log completeness ensures committed entries survive").
 - However, dense models struggle on **exact domain terms, acronyms, and numeric parameters** (e.g., searching for `150ms`, `4KB`, `M0`, or `QK-99482`).
-- Keyword search (PostgreSQL FTS / BM25) guarantees exact token matches. By fusing them via Reciprocal Rank Fusion, ResearchPilot improved **Recall@1 from 81.25% to 84.38%** (+3.85%) and **MRR from 0.854 to 0.875** (+2.46%).
+- Keyword search (PostgreSQL FTS / BM25) guarantees exact token matches. Combining hybrid retrieval with normalized reranking across our 15-chunk workspace-wide evaluation elevated **Recall@1 from 59.38% to 62.50%** (+5.25% relative) and raised **nDCG@5 from 0.8407 to 0.8571**.
 
 ---
 
@@ -65,8 +65,8 @@ ResearchPilot models citations as structured objects rather than trusting arbitr
 ### 7. How are hallucinations evaluated and reduced?
 **Answer:**
 1. **Prompt Engineering with Untrusted Boundaries**: Passages are wrapped in `<context_passage id="...">` tags with explicit system instructions to answer *strictly* from supplied text and never speculate.
-2. **Lexical & Semantic Abstention Filter**: In `MockLLMProvider` and evaluation runners, query words are filtered against common English stop-words. If retrieved passages do not share informative domain keywords, the system triggers honest abstention (`insufficient_evidence = True`).
-3. **Automated Evaluation Metrics**: Evaluated over 8 unanswerable questions (e.g., asking about Google stock prices in a Raft paper). The system achieved **80% abstention accuracy**, rejecting unsupported queries instead of fabricating answers.
+2. **DF-Weighted Abstention & Missing-Predicate Guard**: In `MockLLMProvider`, query content words are normalized by English stemming, stop-word/framing-word removal, and missing-term density across retrieved sentences (`missing_terms >= 2` and `missing_ratio >= 0.35`). This specifically catches adversarial queries that wrap fabricated questions inside legitimate document names (e.g., *"dosage of aspirin in HNSW"*).
+3. **Automated Evaluation Metrics**: Across all 40 benchmark cases (including 8 adversarial unanswerable traps), abstention accuracy improved from **62.5% to 97.5%** (**100%** recall on all 8 unanswerable questions).
 
 ---
 
@@ -92,9 +92,9 @@ If an attacker manually provides document IDs from another workspace in their qu
 1. **Windows SQLite Teardown File Locking**:
    - *Failure*: During integration testing on Windows, SQLite threw `PermissionError: [WinError 32]` when attempting to delete the test database in fixture teardown.
    - *Fix*: Explicitly invoked `engine.dispose()` and closed all active sessions before file unlinking.
-2. **Stop-Word Contamination Causing False Retrieval on Unanswerables**:
-   - *Failure*: Early iterations of the lexical extractor matched generic stop-words ("the", "was", "in"), returning irrelevant passages and causing false-positive answers on unanswerable questions.
-   - *Fix*: Implemented an English stop-word filter and minimum informative term density threshold (requiring $\ge 40\%$ informative term overlap), driving unanswerable abstention accuracy to **80%**.
-3. **Cross-Scale Score Fusion Breakdown**:
-   - *Failure*: Linear combination of BM25 and cosine distance proved unstable due to uncalibrated scales.
-   - *Fix*: Transitioned to Reciprocal Rank Fusion ($k=60$), improving Recall@1 by **+3.85%** and MRR by **+2.46%**.
+2. **Topic-Anchor Trap Causing False Confidence on Unanswerables (`62.5% -> 97.5%`)**:
+   - *Failure*: Early abstention logic checked raw word overlap; adversarial questions like *"Which political party won the election in Raft?"* matched high-frequency topic words (`Raft`, `election`) and produced false answers, dropping abstention accuracy to 62.5%.
+   - *Fix*: Separated query framing words from true content nouns and measured missing-term ratio across retrieved context (`missing >= 2` and `missing_ratio >= 0.35`), raising abstention accuracy to **97.5%** (**8/8** on unanswerable traps).
+3. **Reranker Scale Mismatch & Multi-Doc Starvation**:
+   - *Failure*: Unnormalized RRF scores (`~0.02`) were dominated 10:1 by raw keyword density (`0.0–1.0`), while naive multi-doc diversification evicted top single-paper passages from ranks 2–3.
+   - *Fix*: Min-max normalized RRF onto `[0, 1]` inside `CrossEncoderReranker` and applied relevance-gated diversity (`min_score_ratio = 0.72`), achieving the highest **MRR (`0.7391`)** and **nDCG@5 (`0.8571`)** across all configurations.

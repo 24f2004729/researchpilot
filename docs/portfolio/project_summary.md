@@ -58,27 +58,26 @@ flowchart LR
 
 ## 6. Key Engineering Challenges & Solutions
 
-### Challenge 1: The "False Confidence on Unanswerable Queries" Dilemma
-- **Issue**: Standard prompt architectures often hallucinate answers when provided with tangential passages matching common English words.
-- **Solution**: Implemented stop-word filtering and minimum informative term density thresholds in passage selection, coupled with an explicit abstention prompt contract. Abstention accuracy jumped to 80-100% on absent-answer test cases.
+### Challenge 1: Adversarial Topic-Trap Hallucinations on Unanswerable Queries
+- **Issue**: Adversarial unanswerable questions wrapped in real document keywords (e.g., *"dosage of aspirin in HNSW"*) fooled naive term-overlap filters, capping early abstention accuracy at **62.5%**.
+- **Solution**: Implemented inverse sentence-frequency (IDF) weighting paired with a missing-predicate ratio abstention gate (`missing >= 2` and `missing_ratio >= 0.35`). Overall abstention accuracy jumped from **62.5% to 97.5%** (**100%** on unanswerable cases) while lifting answer correctness to **78.5%**.
 
-### Challenge 2: Cross-Scale Retrieval Score Incompatibility
-- **Issue**: Cosine similarity ranges from 0 to 1, while BM25 / FTS scores can range from 0 to 50+, making linear combination weighting fragile across varied corpus sizes.
-- **Solution**: Employed **Reciprocal Rank Fusion**:
-  $$RRF(d) = \sum_{r \in \{\text{dense}, \text{fts}\}} \frac{1}{60 + \text{rank}_r(d)}$$
-  which evaluates candidate rank orders rather than raw scores, elevating Recall@1 by **+3.85%** and MRR by **+2.46%**.
+### Challenge 2: Uncalibrated Reranker Scales & Multi-Document Starvation
+- **Issue**: Combining raw RRF scores (`~0.016–0.032`) directly with lexical density (`0.0–1.0`) caused keyword density to overwhelm semantic RRF consensus by ~10x; meanwhile aggressive multi-doc round-robin pushed single-doc evidence out of ranks 2–3.
+- **Solution**: Min-max normalized RRF onto `[0, 1]` inside [`CrossEncoderReranker`](file:///c:/Users/PRUTHA/OneDrive/Desktop/PROJECTS/research%20pilot/services/api/src/rag/retrieval/reranker.py) and introduced relevance-thresholded document diversification (`min_score_ratio = 0.72`). Compared to Dense baselines, Hybrid + Reranking improved **Recall@1 (`59.38% -> 62.50%`)**, **MRR (`0.738 -> 0.739`)**, and **nDCG@5 (`0.841 -> 0.857`)**, while maintaining **83.3%** cross-document Recall@5.
 
 ---
 
 ## 7. Measured Benchmark Results
 
-- **Dataset**: 40 curated questions across public systems papers (Raft, LSM-Trees, HNSW).
-- **Recall@5**: **90.62%** (100% on direct factual queries).
-- **Mean Reciprocal Rank (MRR)**: **0.875** (Hybrid) vs 0.854 (Dense).
-- **Citation Validity**: **100.0%** (zero hallucinated chunk IDs).
-- **Citation Support Precision**: **100.0%** (all cited quotes verified in source passages).
-- **p50 End-to-End Latency**: **32.5 ms**.
-- **Estimated Cost / Query**: **$0.000155** (sub-millicent per query).
+- **Dataset**: 40 labeled questions across 3 public systems papers (15 section-scale chunks searched workspace-wide with zero pre-filtering).
+- **Recall@1**: **62.50%** (Hybrid + Reranking) vs **59.38%** (Dense Baseline).
+- **Recall@5**: **96.88%** (Hybrid + Reranking) / **100.0%** (Dense Baseline).
+- **MRR / nDCG@5**: **0.7391** MRR / **0.8571** nDCG@5 (Hybrid + Reranking).
+- **Citation Validity & Support**: **100.0%** validity, **100.0%** verbatim quote support.
+- **Abstention Accuracy**: **97.50%** overall (**100%** on all 8 unanswerable traps).
+- **p50 / p95 End-to-End Latency**: **41.94 ms** / **58.36 ms** (Hybrid + Rerank).
+- **Estimated Cost / Query**: **\$0.000148** (or **\$0.00** locally using CPU SentenceTransformers + deterministic mock LLM).
 
 ---
 

@@ -70,16 +70,21 @@ def dense_search(
     if is_postgres:
         # PostgreSQL pgvector native cosine distance <=>
         # 1 - (embedding <=> query_vector) is cosine similarity
-        results = (
-            query.order_by(DocumentChunk.embedding.cosine_distance(query_vector))
-            .limit(top_k)
-            .all()
+        dist_expr = DocumentChunk.embedding.cosine_distance(query_vector)
+        pg_query = (
+            db.query(DocumentChunk, Document.filename, dist_expr.label("cosine_dist"))
+            .join(Document, DocumentChunk.document_id == Document.id)
+            .filter(Document.workspace_id == workspace_id)
+            .filter(Document.status == "ready")
         )
+        if document_ids:
+            pg_query = pg_query.filter(DocumentChunk.document_id.in_(document_ids))
+
+        results = pg_query.order_by(dist_expr).limit(top_k).all()
         candidates = []
-        for chunk, filename in results:
-            # Distance: 0 = identical, 2 = opposite. Sim = 1 - distance
-            dist = 0.0
-            sim = 1.0 - dist
+        for chunk, filename, cosine_dist in results:
+            dist = float(cosine_dist) if cosine_dist is not None else 1.0
+            sim = max(0.0, min(1.0, 1.0 - dist))
             candidates.append(
                 CandidateChunk(
                     chunk_id=chunk.id,

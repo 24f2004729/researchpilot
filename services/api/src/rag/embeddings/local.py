@@ -33,7 +33,10 @@ class LocalEmbeddingProvider(BaseEmbeddingProvider):
 
         try:
             from sentence_transformers import SentenceTransformer
-            self._embedder = SentenceTransformer(self._model_name)
+            try:
+                self._embedder = SentenceTransformer(self._model_name, local_files_only=True)
+            except Exception:
+                self._embedder = SentenceTransformer(self._model_name)
             _GLOBAL_LOCAL_EMBEDDER = self._embedder
             logger.info(f"Loaded local SentenceTransformer model: {self._model_name}")
             return

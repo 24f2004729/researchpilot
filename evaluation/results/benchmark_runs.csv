@@ -1,121 +1,121 @@
 config,question_id,category,recall@5,mrr,citation_validity,citation_support,answer_correctness,retrieval_latency_ms,total_latency_ms
-Dense Retrieval,q01,direct_factual,1.0,0.5,1.0,1.0,0.0,25.59,28.51
-Dense Retrieval,q02,direct_factual,1.0,0.5,1.0,1.0,1.0,25.08,26.4
-Dense Retrieval,q03,direct_factual,1.0,1.0,1.0,1.0,1.0,22.59,24.16
-Dense Retrieval,q04,direct_factual,1.0,1.0,1.0,1.0,1.0,24.43,25.85
-Dense Retrieval,q05,direct_factual,1.0,1.0,1.0,1.0,1.0,26.97,29.17
-Dense Retrieval,q06,direct_factual,1.0,1.0,1.0,1.0,1.0,23.46,25.04
-Dense Retrieval,q07,direct_factual,1.0,1.0,1.0,1.0,1.0,22.55,23.84
-Dense Retrieval,q08,direct_factual,1.0,1.0,1.0,1.0,0.33,25.55,26.86
-Dense Retrieval,q09,direct_factual,1.0,1.0,1.0,1.0,1.0,23.41,25.59
-Dense Retrieval,q10,direct_factual,1.0,1.0,1.0,1.0,1.0,23.56,26.25
-Dense Retrieval,q11,multi_passage,1.0,1.0,1.0,1.0,0.25,24.51,26.15
-Dense Retrieval,q12,multi_passage,1.0,1.0,1.0,1.0,0.0,24.39,25.39
-Dense Retrieval,q13,multi_passage,1.0,1.0,1.0,1.0,0.0,26.66,27.8
-Dense Retrieval,q14,multi_passage,1.0,1.0,1.0,1.0,0.75,26.99,28.09
-Dense Retrieval,q15,multi_passage,1.0,1.0,1.0,1.0,0.0,23.26,24.23
-Dense Retrieval,q16,multi_passage,1.0,1.0,1.0,1.0,1.0,23.61,25.92
-Dense Retrieval,q17,multi_passage,1.0,1.0,1.0,1.0,0.0,30.29,32.7
-Dense Retrieval,q18,multi_passage,1.0,1.0,1.0,1.0,1.0,25.83,27.22
-Dense Retrieval,q19,cross_document,1.0,1.0,1.0,1.0,0.0,31.16,33.17
-Dense Retrieval,q20,cross_document,0.0,0.0,1.0,1.0,0.25,28.45,31.44
-Dense Retrieval,q21,cross_document,0.0,0.0,1.0,1.0,0.0,28.3,30.09
-Dense Retrieval,q22,cross_document,1.0,0.333,1.0,1.0,0.0,27.4,29.92
-Dense Retrieval,q23,cross_document,1.0,0.5,1.0,1.0,0.0,25.13,26.92
-Dense Retrieval,q24,cross_document,0.0,0.0,1.0,1.0,0.0,25.67,27.76
-Dense Retrieval,q25,conflicting_nuanced,1.0,1.0,1.0,1.0,1.0,27.37,30.03
-Dense Retrieval,q26,conflicting_nuanced,1.0,1.0,1.0,1.0,0.0,26.66,27.78
-Dense Retrieval,q27,conflicting_nuanced,1.0,1.0,1.0,1.0,0.0,26.48,27.47
-Dense Retrieval,q28,conflicting_nuanced,1.0,1.0,1.0,1.0,0.5,25.55,27.0
-Dense Retrieval,q29,section_specific,1.0,0.5,1.0,1.0,1.0,25.91,27.71
-Dense Retrieval,q30,section_specific,1.0,1.0,1.0,1.0,1.0,30.86,32.66
-Dense Retrieval,q31,section_specific,1.0,1.0,1.0,1.0,0.0,23.68,24.35
-Dense Retrieval,q32,section_specific,1.0,1.0,1.0,1.0,0.0,23.79,24.72
-Dense Retrieval,q33,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,24.25,25.38
-Dense Retrieval,q34,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,24.65,25.25
-Dense Retrieval,q35,unanswerable_abstain,N/A,N/A,1.0,1.0,0.0,31.06,33.41
-Dense Retrieval,q36,unanswerable_abstain,N/A,N/A,1.0,1.0,0.0,24.97,27.6
-Dense Retrieval,q37,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,24.48,25.45
-Dense Retrieval,q38,unanswerable_abstain,N/A,N/A,1.0,1.0,0.0,24.82,26.59
-Dense Retrieval,q39,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,24.93,26.79
-Dense Retrieval,q40,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,25.06,26.85
-Hybrid Retrieval (RRF),q01,direct_factual,1.0,0.5,1.0,1.0,0.0,30.68,32.99
-Hybrid Retrieval (RRF),q02,direct_factual,1.0,0.5,1.0,1.0,1.0,32.8,34.94
-Hybrid Retrieval (RRF),q03,direct_factual,1.0,1.0,1.0,1.0,1.0,28.68,31.33
-Hybrid Retrieval (RRF),q04,direct_factual,1.0,1.0,1.0,1.0,1.0,28.28,29.2
-Hybrid Retrieval (RRF),q05,direct_factual,1.0,1.0,1.0,1.0,1.0,29.4,30.6
-Hybrid Retrieval (RRF),q06,direct_factual,1.0,1.0,1.0,1.0,1.0,25.36,26.81
-Hybrid Retrieval (RRF),q07,direct_factual,1.0,1.0,1.0,1.0,1.0,24.39,26.37
-Hybrid Retrieval (RRF),q08,direct_factual,1.0,1.0,1.0,1.0,0.33,24.79,26.55
-Hybrid Retrieval (RRF),q09,direct_factual,1.0,1.0,1.0,1.0,1.0,28.45,30.3
-Hybrid Retrieval (RRF),q10,direct_factual,1.0,1.0,1.0,1.0,1.0,28.31,30.98
-Hybrid Retrieval (RRF),q11,multi_passage,1.0,1.0,1.0,1.0,0.25,31.31,34.07
-Hybrid Retrieval (RRF),q12,multi_passage,1.0,1.0,1.0,1.0,0.0,30.0,31.23
-Hybrid Retrieval (RRF),q13,multi_passage,1.0,1.0,1.0,1.0,0.0,26.15,27.07
-Hybrid Retrieval (RRF),q14,multi_passage,1.0,1.0,1.0,1.0,0.75,27.99,29.15
-Hybrid Retrieval (RRF),q15,multi_passage,1.0,1.0,1.0,1.0,0.0,29.32,30.37
-Hybrid Retrieval (RRF),q16,multi_passage,1.0,1.0,1.0,1.0,1.0,27.57,29.42
-Hybrid Retrieval (RRF),q17,multi_passage,1.0,1.0,1.0,1.0,0.0,29.19,30.62
-Hybrid Retrieval (RRF),q18,multi_passage,1.0,1.0,1.0,1.0,1.0,25.42,26.8
-Hybrid Retrieval (RRF),q19,cross_document,1.0,1.0,1.0,1.0,0.0,30.36,32.61
-Hybrid Retrieval (RRF),q20,cross_document,0.0,0.0,1.0,1.0,0.25,34.89,38.16
-Hybrid Retrieval (RRF),q21,cross_document,0.0,0.0,1.0,1.0,0.0,34.69,36.46
-Hybrid Retrieval (RRF),q22,cross_document,1.0,0.5,1.0,1.0,0.0,34.24,36.38
-Hybrid Retrieval (RRF),q23,cross_document,1.0,0.5,1.0,1.0,0.0,28.03,29.79
-Hybrid Retrieval (RRF),q24,cross_document,0.0,0.0,1.0,1.0,0.0,30.01,32.08
-Hybrid Retrieval (RRF),q25,conflicting_nuanced,1.0,1.0,1.0,1.0,1.0,27.11,29.39
-Hybrid Retrieval (RRF),q26,conflicting_nuanced,1.0,1.0,1.0,1.0,0.0,27.48,28.44
-Hybrid Retrieval (RRF),q27,conflicting_nuanced,1.0,1.0,1.0,1.0,0.0,25.64,26.72
-Hybrid Retrieval (RRF),q28,conflicting_nuanced,1.0,1.0,1.0,1.0,0.5,27.12,28.54
-Hybrid Retrieval (RRF),q29,section_specific,1.0,1.0,1.0,1.0,1.0,27.0,28.74
-Hybrid Retrieval (RRF),q30,section_specific,1.0,1.0,1.0,1.0,1.0,28.38,30.26
-Hybrid Retrieval (RRF),q31,section_specific,1.0,1.0,1.0,1.0,0.0,27.78,28.73
-Hybrid Retrieval (RRF),q32,section_specific,1.0,1.0,1.0,1.0,0.0,25.67,26.71
-Hybrid Retrieval (RRF),q33,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,24.89,25.67
-Hybrid Retrieval (RRF),q34,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,34.37,35.37
-Hybrid Retrieval (RRF),q35,unanswerable_abstain,N/A,N/A,1.0,1.0,0.0,26.44,28.42
-Hybrid Retrieval (RRF),q36,unanswerable_abstain,N/A,N/A,1.0,1.0,0.0,29.89,32.4
-Hybrid Retrieval (RRF),q37,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,28.64,29.53
-Hybrid Retrieval (RRF),q38,unanswerable_abstain,N/A,N/A,1.0,1.0,0.0,27.46,29.2
-Hybrid Retrieval (RRF),q39,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,30.0,32.09
-Hybrid Retrieval (RRF),q40,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,31.36,33.31
-Hybrid + Reranking,q01,direct_factual,1.0,1.0,1.0,1.0,1.0,26.6,28.43
-Hybrid + Reranking,q02,direct_factual,1.0,1.0,1.0,1.0,1.0,24.33,26.23
-Hybrid + Reranking,q03,direct_factual,1.0,1.0,1.0,1.0,1.0,29.87,31.4
-Hybrid + Reranking,q04,direct_factual,1.0,1.0,1.0,1.0,1.0,22.07,23.01
-Hybrid + Reranking,q05,direct_factual,1.0,1.0,1.0,1.0,1.0,25.77,27.11
-Hybrid + Reranking,q06,direct_factual,1.0,1.0,1.0,1.0,1.0,27.44,28.78
-Hybrid + Reranking,q07,direct_factual,1.0,1.0,1.0,1.0,1.0,27.9,30.06
-Hybrid + Reranking,q08,direct_factual,1.0,1.0,1.0,1.0,0.33,26.44,27.97
-Hybrid + Reranking,q09,direct_factual,1.0,1.0,1.0,1.0,1.0,23.6,25.56
-Hybrid + Reranking,q10,direct_factual,1.0,1.0,1.0,1.0,1.0,27.24,29.92
-Hybrid + Reranking,q11,multi_passage,1.0,1.0,1.0,1.0,0.5,27.17,29.8
-Hybrid + Reranking,q12,multi_passage,1.0,1.0,1.0,1.0,0.0,32.65,34.13
-Hybrid + Reranking,q13,multi_passage,1.0,1.0,1.0,1.0,0.0,29.02,30.08
-Hybrid + Reranking,q14,multi_passage,1.0,1.0,1.0,1.0,0.75,27.61,29.31
-Hybrid + Reranking,q15,multi_passage,1.0,1.0,1.0,1.0,0.0,25.84,26.85
-Hybrid + Reranking,q16,multi_passage,1.0,1.0,1.0,1.0,1.0,31.2,33.43
-Hybrid + Reranking,q17,multi_passage,1.0,1.0,1.0,1.0,0.0,27.0,28.29
-Hybrid + Reranking,q18,multi_passage,1.0,1.0,1.0,1.0,1.0,24.73,26.11
-Hybrid + Reranking,q19,cross_document,1.0,1.0,1.0,1.0,0.0,27.54,29.62
-Hybrid + Reranking,q20,cross_document,0.0,0.0,1.0,1.0,0.25,32.04,35.48
-Hybrid + Reranking,q21,cross_document,0.0,0.0,1.0,1.0,0.0,29.26,31.29
-Hybrid + Reranking,q22,cross_document,1.0,0.5,1.0,1.0,0.0,40.16,42.61
-Hybrid + Reranking,q23,cross_document,1.0,0.5,1.0,1.0,0.0,33.27,35.45
-Hybrid + Reranking,q24,cross_document,0.0,0.0,1.0,1.0,0.0,30.19,31.59
-Hybrid + Reranking,q25,conflicting_nuanced,1.0,1.0,1.0,1.0,1.0,25.8,27.31
-Hybrid + Reranking,q26,conflicting_nuanced,1.0,1.0,1.0,1.0,0.0,25.45,26.53
-Hybrid + Reranking,q27,conflicting_nuanced,1.0,1.0,1.0,1.0,0.0,25.75,26.8
-Hybrid + Reranking,q28,conflicting_nuanced,1.0,1.0,1.0,1.0,0.5,27.84,29.26
-Hybrid + Reranking,q29,section_specific,1.0,1.0,1.0,1.0,1.0,29.7,31.59
-Hybrid + Reranking,q30,section_specific,1.0,1.0,1.0,1.0,1.0,27.47,29.22
-Hybrid + Reranking,q31,section_specific,1.0,1.0,1.0,1.0,0.0,27.92,29.01
-Hybrid + Reranking,q32,section_specific,1.0,1.0,1.0,1.0,0.0,27.56,28.58
-Hybrid + Reranking,q33,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,29.37,30.48
-Hybrid + Reranking,q34,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,26.71,27.59
-Hybrid + Reranking,q35,unanswerable_abstain,N/A,N/A,1.0,1.0,0.0,23.82,25.96
-Hybrid + Reranking,q36,unanswerable_abstain,N/A,N/A,1.0,1.0,0.0,30.25,32.89
-Hybrid + Reranking,q37,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,27.37,28.21
-Hybrid + Reranking,q38,unanswerable_abstain,N/A,N/A,1.0,1.0,0.0,24.98,26.69
-Hybrid + Reranking,q39,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,26.87,28.1
-Hybrid + Reranking,q40,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,28.33,30.15
+Dense Retrieval,q01,direct_factual,1.0,1.0,1.0,1.0,1.0,31.89,36.97
+Dense Retrieval,q02,direct_factual,1.0,1.0,1.0,1.0,1.0,32.0,36.73
+Dense Retrieval,q03,direct_factual,1.0,1.0,1.0,1.0,0.33,26.59,30.49
+Dense Retrieval,q04,direct_factual,1.0,1.0,1.0,1.0,1.0,28.9,35.83
+Dense Retrieval,q05,direct_factual,1.0,1.0,1.0,1.0,1.0,29.8,37.7
+Dense Retrieval,q06,direct_factual,1.0,1.0,1.0,1.0,1.0,31.79,37.65
+Dense Retrieval,q07,direct_factual,1.0,1.0,1.0,1.0,1.0,26.71,33.71
+Dense Retrieval,q08,direct_factual,1.0,0.25,1.0,1.0,0.33,26.41,30.7
+Dense Retrieval,q09,direct_factual,1.0,1.0,1.0,1.0,1.0,27.31,32.37
+Dense Retrieval,q10,direct_factual,1.0,1.0,1.0,1.0,1.0,25.98,31.61
+Dense Retrieval,q11,multi_passage,1.0,0.333,1.0,1.0,0.75,24.79,28.67
+Dense Retrieval,q12,multi_passage,1.0,1.0,1.0,1.0,1.0,23.06,27.51
+Dense Retrieval,q13,multi_passage,1.0,1.0,1.0,1.0,1.0,28.29,37.16
+Dense Retrieval,q14,multi_passage,1.0,1.0,1.0,1.0,0.75,29.16,37.49
+Dense Retrieval,q15,multi_passage,1.0,1.0,1.0,1.0,1.0,31.15,39.22
+Dense Retrieval,q16,multi_passage,1.0,1.0,1.0,1.0,1.0,36.47,46.12
+Dense Retrieval,q17,multi_passage,1.0,1.0,1.0,1.0,0.0,36.64,45.42
+Dense Retrieval,q18,multi_passage,1.0,0.333,1.0,1.0,1.0,33.24,40.99
+Dense Retrieval,q19,cross_document,1.0,0.5,1.0,1.0,0.75,32.64,41.07
+Dense Retrieval,q20,cross_document,1.0,0.333,1.0,1.0,0.75,37.39,47.63
+Dense Retrieval,q21,cross_document,1.0,0.5,1.0,1.0,0.25,33.0,40.77
+Dense Retrieval,q22,cross_document,1.0,0.25,1.0,1.0,0.33,38.05,45.33
+Dense Retrieval,q23,cross_document,1.0,0.5,1.0,1.0,0.25,33.52,41.69
+Dense Retrieval,q24,cross_document,1.0,0.333,1.0,1.0,0.33,29.2,34.99
+Dense Retrieval,q25,conflicting_nuanced,1.0,1.0,1.0,1.0,1.0,28.57,34.48
+Dense Retrieval,q26,conflicting_nuanced,1.0,1.0,1.0,1.0,1.0,28.31,36.48
+Dense Retrieval,q27,conflicting_nuanced,1.0,0.25,1.0,1.0,1.0,28.3,34.87
+Dense Retrieval,q28,conflicting_nuanced,1.0,1.0,1.0,1.0,0.75,29.39,35.83
+Dense Retrieval,q29,section_specific,1.0,0.2,1.0,1.0,0.0,31.0,36.38
+Dense Retrieval,q30,section_specific,1.0,0.5,1.0,1.0,1.0,29.46,34.37
+Dense Retrieval,q31,section_specific,1.0,0.333,1.0,1.0,1.0,27.69,35.18
+Dense Retrieval,q32,section_specific,1.0,1.0,1.0,1.0,0.0,29.41,33.34
+Dense Retrieval,q33,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,28.96,32.08
+Dense Retrieval,q34,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,29.19,32.83
+Dense Retrieval,q35,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,29.24,32.28
+Dense Retrieval,q36,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,27.3,30.1
+Dense Retrieval,q37,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,27.99,32.73
+Dense Retrieval,q38,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,29.95,33.62
+Dense Retrieval,q39,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,26.95,29.82
+Dense Retrieval,q40,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,30.78,33.4
+Hybrid Retrieval (RRF),q01,direct_factual,1.0,1.0,1.0,1.0,1.0,36.18,40.09
+Hybrid Retrieval (RRF),q02,direct_factual,1.0,1.0,1.0,1.0,1.0,33.11,37.45
+Hybrid Retrieval (RRF),q03,direct_factual,1.0,1.0,1.0,1.0,0.33,34.53,38.74
+Hybrid Retrieval (RRF),q04,direct_factual,1.0,1.0,1.0,1.0,1.0,36.18,42.56
+Hybrid Retrieval (RRF),q05,direct_factual,1.0,1.0,1.0,1.0,1.0,36.93,44.02
+Hybrid Retrieval (RRF),q06,direct_factual,1.0,1.0,1.0,1.0,1.0,36.82,43.3
+Hybrid Retrieval (RRF),q07,direct_factual,1.0,1.0,1.0,1.0,1.0,30.35,38.78
+Hybrid Retrieval (RRF),q08,direct_factual,1.0,0.2,1.0,1.0,0.0,38.56,41.22
+Hybrid Retrieval (RRF),q09,direct_factual,1.0,1.0,1.0,1.0,1.0,38.66,46.56
+Hybrid Retrieval (RRF),q10,direct_factual,1.0,1.0,1.0,1.0,1.0,35.43,41.02
+Hybrid Retrieval (RRF),q11,multi_passage,1.0,0.2,1.0,1.0,0.75,30.92,35.63
+Hybrid Retrieval (RRF),q12,multi_passage,1.0,1.0,1.0,1.0,1.0,36.05,42.03
+Hybrid Retrieval (RRF),q13,multi_passage,1.0,1.0,1.0,1.0,0.8,36.33,42.47
+Hybrid Retrieval (RRF),q14,multi_passage,1.0,1.0,1.0,1.0,1.0,41.45,46.15
+Hybrid Retrieval (RRF),q15,multi_passage,1.0,1.0,1.0,1.0,1.0,28.91,33.6
+Hybrid Retrieval (RRF),q16,multi_passage,1.0,1.0,1.0,1.0,1.0,33.6,39.87
+Hybrid Retrieval (RRF),q17,multi_passage,1.0,1.0,1.0,1.0,0.0,35.18,39.25
+Hybrid Retrieval (RRF),q18,multi_passage,1.0,0.2,1.0,1.0,1.0,35.39,41.33
+Hybrid Retrieval (RRF),q19,cross_document,1.0,0.5,1.0,1.0,0.75,43.27,49.7
+Hybrid Retrieval (RRF),q20,cross_document,1.0,0.25,1.0,1.0,0.75,42.09,50.43
+Hybrid Retrieval (RRF),q21,cross_document,1.0,0.5,1.0,1.0,0.25,36.59,41.17
+Hybrid Retrieval (RRF),q22,cross_document,1.0,0.5,1.0,1.0,0.33,33.51,41.09
+Hybrid Retrieval (RRF),q23,cross_document,0.0,0.0,1.0,1.0,0.25,32.66,38.58
+Hybrid Retrieval (RRF),q24,cross_document,1.0,0.25,1.0,1.0,0.33,27.84,31.79
+Hybrid Retrieval (RRF),q25,conflicting_nuanced,1.0,1.0,1.0,1.0,1.0,36.87,43.73
+Hybrid Retrieval (RRF),q26,conflicting_nuanced,1.0,1.0,1.0,1.0,1.0,42.12,50.9
+Hybrid Retrieval (RRF),q27,conflicting_nuanced,1.0,0.25,1.0,1.0,1.0,37.71,42.89
+Hybrid Retrieval (RRF),q28,conflicting_nuanced,1.0,1.0,1.0,1.0,0.75,34.5,41.05
+Hybrid Retrieval (RRF),q29,section_specific,0.0,0.0,1.0,1.0,0.0,37.39,42.25
+Hybrid Retrieval (RRF),q30,section_specific,1.0,1.0,1.0,1.0,1.0,38.97,43.17
+Hybrid Retrieval (RRF),q31,section_specific,1.0,0.5,1.0,1.0,1.0,33.55,40.12
+Hybrid Retrieval (RRF),q32,section_specific,1.0,1.0,1.0,1.0,0.0,34.97,39.64
+Hybrid Retrieval (RRF),q33,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,44.55,48.94
+Hybrid Retrieval (RRF),q34,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,48.97,53.57
+Hybrid Retrieval (RRF),q35,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,39.49,42.54
+Hybrid Retrieval (RRF),q36,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,41.06,44.14
+Hybrid Retrieval (RRF),q37,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,42.32,45.53
+Hybrid Retrieval (RRF),q38,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,46.14,51.55
+Hybrid Retrieval (RRF),q39,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,62.36,66.94
+Hybrid Retrieval (RRF),q40,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,61.4,64.74
+Hybrid + Reranking,q01,direct_factual,1.0,1.0,1.0,1.0,1.0,53.05,58.2
+Hybrid + Reranking,q02,direct_factual,1.0,1.0,1.0,1.0,1.0,45.75,51.05
+Hybrid + Reranking,q03,direct_factual,1.0,1.0,1.0,1.0,0.33,47.86,54.24
+Hybrid + Reranking,q04,direct_factual,1.0,1.0,1.0,1.0,1.0,69.97,80.11
+Hybrid + Reranking,q05,direct_factual,1.0,1.0,1.0,1.0,1.0,50.58,61.32
+Hybrid + Reranking,q06,direct_factual,1.0,1.0,1.0,1.0,1.0,45.04,52.81
+Hybrid + Reranking,q07,direct_factual,1.0,1.0,1.0,1.0,1.0,43.92,52.89
+Hybrid + Reranking,q08,direct_factual,1.0,0.2,1.0,1.0,0.33,41.32,45.27
+Hybrid + Reranking,q09,direct_factual,1.0,1.0,1.0,1.0,1.0,41.36,49.97
+Hybrid + Reranking,q10,direct_factual,1.0,1.0,1.0,1.0,1.0,40.61,46.37
+Hybrid + Reranking,q11,multi_passage,1.0,0.333,1.0,1.0,0.75,41.54,46.96
+Hybrid + Reranking,q12,multi_passage,1.0,1.0,1.0,1.0,1.0,43.97,51.44
+Hybrid + Reranking,q13,multi_passage,1.0,1.0,1.0,1.0,0.8,41.55,48.44
+Hybrid + Reranking,q14,multi_passage,1.0,0.333,1.0,1.0,1.0,40.85,49.47
+Hybrid + Reranking,q15,multi_passage,1.0,1.0,1.0,1.0,1.0,39.7,48.08
+Hybrid + Reranking,q16,multi_passage,1.0,1.0,1.0,1.0,1.0,30.86,34.97
+Hybrid + Reranking,q17,multi_passage,1.0,1.0,1.0,1.0,0.0,35.61,41.93
+Hybrid + Reranking,q18,multi_passage,1.0,0.25,1.0,1.0,1.0,31.21,34.6
+Hybrid + Reranking,q19,cross_document,1.0,0.5,1.0,1.0,0.75,28.4,34.48
+Hybrid + Reranking,q20,cross_document,1.0,0.25,1.0,1.0,0.75,33.99,40.05
+Hybrid + Reranking,q21,cross_document,1.0,0.5,1.0,1.0,0.25,36.12,44.05
+Hybrid + Reranking,q22,cross_document,1.0,0.5,1.0,1.0,0.33,40.32,48.96
+Hybrid + Reranking,q23,cross_document,0.0,0.0,1.0,1.0,0.25,36.6,43.33
+Hybrid + Reranking,q24,cross_document,1.0,0.2,1.0,1.0,0.33,28.99,32.93
+Hybrid + Reranking,q25,conflicting_nuanced,1.0,1.0,1.0,1.0,0.75,34.39,40.78
+Hybrid + Reranking,q26,conflicting_nuanced,1.0,1.0,1.0,1.0,1.0,36.42,42.6
+Hybrid + Reranking,q27,conflicting_nuanced,1.0,0.333,1.0,1.0,1.0,33.58,39.85
+Hybrid + Reranking,q28,conflicting_nuanced,1.0,1.0,1.0,1.0,0.75,34.61,41.96
+Hybrid + Reranking,q29,section_specific,1.0,0.25,1.0,1.0,0.0,33.34,37.48
+Hybrid + Reranking,q30,section_specific,1.0,1.0,1.0,1.0,1.0,31.79,36.81
+Hybrid + Reranking,q31,section_specific,1.0,1.0,1.0,1.0,1.0,27.34,32.44
+Hybrid + Reranking,q32,section_specific,1.0,1.0,1.0,1.0,0.0,33.98,37.15
+Hybrid + Reranking,q33,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,31.81,34.52
+Hybrid + Reranking,q34,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,32.27,35.39
+Hybrid + Reranking,q35,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,32.92,35.59
+Hybrid + Reranking,q36,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,31.78,34.25
+Hybrid + Reranking,q37,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,32.19,35.66
+Hybrid + Reranking,q38,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,33.15,36.47
+Hybrid + Reranking,q39,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,33.29,36.09
+Hybrid + Reranking,q40,unanswerable_abstain,N/A,N/A,1.0,1.0,1.0,31.09,33.16

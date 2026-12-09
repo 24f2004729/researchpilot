@@ -12,8 +12,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy source code
+# Copy source code and database migrations
 COPY services/ ./services/
+COPY migrations/ ./migrations/
+COPY alembic.ini .
 COPY pytest.ini .
 COPY .env.example .env
 

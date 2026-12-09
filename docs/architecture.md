@@ -73,13 +73,13 @@ flowchart TD
 | Component | Technology | Primary Responsibilities |
 | :--- | :--- | :--- |
 | **Frontend** | Next.js, React, TypeScript, Tailwind CSS | Workspace switcher, multi-file upload with progress indicators, interactive chat with markdown rendering, real-time token streaming via Server-Sent Events, and interactive citation inspector sidebar. |
-| **API Gateway** | FastAPI, Pydantic v2 | Request validation, JWT token issuance & verification, tenant/workspace authorization, rate limiting, request tracing via `X-Request-ID`. |
+| **API Gateway** | FastAPI, Pydantic v2 | Request validation, JWT token issuance & verification, tenant/workspace authorization, sliding-window rate limiting (`RATE_LIMIT_PER_MINUTE`), request tracing via `X-Request-ID`. |
 | **Storage Adapter** | Pluggable (Local / S3 / MinIO) | Stores original immutable PDF and TXT documents. Storage keys are generated randomly using UUIDv4 to avoid path-traversal attacks and filename collisions. |
-| **Ingestion Engine** | PyMuPDF, Custom Chunker | Robust text extraction, section/page tracking, whitespace normalization, token-based chunking with configurable overlap, and SHA-256 duplicate content detection. |
+| **Ingestion Engine** | PyMuPDF, Custom Chunker, Celery | Robust text extraction, section/page tracking, whitespace normalization, sliding-window chunking with configurable overlap, SHA-256 duplicate detection, and async Celery/Redis worker processing (`tasks.process_document`). |
 | **Embedding Engine** | Abstract Interface (`EmbeddingProvider`) | Converts text passages and user queries into dense numerical vectors. Supports local high-efficiency embeddings (`all-MiniLM-L6-v2`, 384 dimensions) and cloud embeddings (OpenAI `text-embedding-3-small`, 1536 dimensions). |
-| **Hybrid Retrieval** | pgvector + Postgres FTS | Executes parallel dense semantic similarity search and full-text keyword search (`tsvector` with English dictionary), fusing candidate ranks via Reciprocal Rank Fusion (RRF). Workspace filtering is strictly applied at the database query level. |
-| **Generation & Citations** | Abstract Interface (`LLMProvider`) | Constructs grounded prompt contexts with explicit citation identifiers (`[source:chunk_id]`). Enforces structured output schemas with Pydantic, validates that every citation resolves to a real chunk in the context, and validates supporting quotes. |
-| **Persistence** | PostgreSQL 16 + pgvector, SQLAlchemy, Alembic | Stores relational records (Users, Workspaces, Documents, Document Chunks, Conversations, Messages, Message Citations, Ingestion Jobs). Schema changes managed strictly with Alembic. |
+| **Hybrid Retrieval** | pgvector (HNSW) + Postgres FTS (GIN) | Executes parallel dense semantic similarity search (`cosine_distance`) and full-text keyword search (`tsvector` + `GIN`), fusing candidate ranks via Reciprocal Rank Fusion (RRF), relevance-gated multi-document diversification, and normalized `CrossEncoderReranker`. Workspace filtering is strictly applied at the database query level. |
+| **Generation & Citations** | Abstract Interface (`LLMProvider`) | Supports OpenAI / Ollama (`base_url`), Gemini REST JSON mode, and deterministic DF-gated `MockLLMProvider`. Enforces structured output schemas, real incremental JSON-safe SSE streaming, strict chunk UUID resolution, verbatim quote checks, and honest abstention. |
+| **Persistence** | PostgreSQL 16 + pgvector, SQLAlchemy, Alembic | Stores relational records, HNSW vector index, and GIN FTS index (`001_initial_schema` & `002_pgvector_fts_indexes`). Schema changes managed strictly with Alembic. |
 
 ---
 
@@ -114,7 +114,7 @@ sequenceDiagram
 
     User->>Web: Upload PDF/TXT File
     Web->>API: POST /api/v1/workspaces/{id}/documents (multipart/form-data)
-    API->>API: Validate file extension, MIME type, size <= 25MB
+    API->>API: Validate file extension, MIME type, size <= 20MB (MAX_UPLOAD_SIZE_BYTES)
     API->>API: Compute SHA-256 content hash (duplicate check)
     API->>Storage: Store binary object with unique UUID storage key
     API->>DB: Insert document record (status='queued')

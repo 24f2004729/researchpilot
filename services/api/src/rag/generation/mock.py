@@ -1,24 +1,76 @@
 import asyncio
+import math
 import re
 import time
-from typing import List, Any, AsyncGenerator, Dict
+from typing import List, Any, AsyncGenerator, Dict, Set, Tuple
 from .base import BaseLLMProvider
-from .citations import GroundedAnswer, CitationValidator, Citation
+from .citations import GroundedAnswer, CitationValidator
 
-STOP_WORDS = {
+STOP_WORDS: Set[str] = {
     "the", "is", "at", "which", "on", "a", "an", "and", "or", "in", "to",
     "of", "for", "with", "as", "by", "that", "this", "it", "from", "are",
     "was", "were", "be", "been", "being", "have", "has", "had", "do", "does",
     "did", "what", "how", "why", "when", "where", "who", "whom", "will",
-    "can", "could", "would", "should", "about", "according", "mentioned"
+    "can", "could", "would", "should", "about", "according", "mentioned",
+    "into", "than", "then", "also", "more", "most", "other", "both", "each",
+    "all", "any", "such", "only", "one", "two", "three", "not", "their", "its",
 }
+
+# Structural / question-framing words that do not assert subject entities
+FRAMING_WORDS: Set[str] = {
+    "exact", "typical", "recommended", "primary", "main", "range", "following",
+    "paper", "papers", "document", "documents", "documentation", "specification",
+    "spec", "section", "chapter", "described", "discussed", "stated", "compare",
+    "contrast", "explain", "describe", "between", "versus", "conditions", "during",
+    "regarding", "across", "within", "among", "using", "combining", "cause",
+    "work", "together", "happen", "happens", "affect", "allow", "must", "many",
+    "make", "become", "subsequently", "initial", "configure", "handle",
+}
+
+
+def _stem_prefix(token: str) -> str:
+    """Normalizes English inflections cleanly via bounded prefix matching."""
+    t = token.lower()
+    if len(t) <= 4:
+        return t
+    for suffix in ("ingly", "edly", "ment", "tion", "sion", "ness", "ing", "ies", "es", "ed", "ly", "s"):
+        if t.endswith(suffix) and len(t) - len(suffix) >= 3:
+            stem = t[: len(t) - len(suffix)]
+            # Collapse doubled final consonant from inflections (e.g. logging -> log, running -> run)
+            if suffix in ("ing", "ed") and len(stem) >= 4 and stem[-1] == stem[-2]:
+                stem = stem[:-1]
+            return stem
+    return t[:6] if len(t) > 6 else t
+
+
+def _tokenize_content(text: str, remove_framing: bool = False) -> Set[str]:
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    filtered = set()
+    for w in words:
+        if len(w) <= 1 and not w.isdigit():
+            continue
+        if len(w) == 2 and not any(ch.isdigit() for ch in w) and w not in {"ml", "l0", "l1", "l2"}:
+            continue
+        if w in STOP_WORDS:
+            continue
+        if remove_framing and w in FRAMING_WORDS:
+            continue
+        filtered.add(w)
+    return filtered
+
+
+def _term_matches_vocab(term: str, vocab: Set[str], vocab_stems: Set[str]) -> bool:
+    if term in vocab:
+        return True
+    stem = _stem_prefix(term)
+    return stem in vocab_stems or any(v.startswith(stem) or stem.startswith(v) for v in vocab if len(v) >= 4)
 
 
 class MockLLMProvider(BaseLLMProvider):
     """
-    Deterministic grounded generation provider for local testing and zero-cost benchmarks.
-    Extracts high-salience factual sentences from the provided context chunks,
-    attaches verifiable citations with exact quotes, and abstains honestly when evidence is missing.
+    Deterministic grounded generation provider for zero-cost local execution and benchmarks.
+    Uses IDF-weighted sentence scoring, cross-document passage diversity, and DF-aware
+    adversarial abstention checks to prevent false confidence on unsupported queries.
     """
     def __init__(self, model_name: str = "mock-grounded-v1") -> None:
         self._model_name = model_name
@@ -26,6 +78,18 @@ class MockLLMProvider(BaseLLMProvider):
     @property
     def model_name(self) -> str:
         return self._model_name
+
+    @staticmethod
+    def _abstention_response(input_tokens: int, start_time: float, model_name: str) -> GroundedAnswer:
+        return GroundedAnswer(
+            answer="I do not have sufficient evidence from the provided documents to answer this question.",
+            citations=[],
+            insufficient_evidence=True,
+            model_name=model_name,
+            input_tokens=input_tokens,
+            output_tokens=15,
+            latency_ms=max(1, int((time.perf_counter() - start_time) * 1000)),
+        )
 
     def generate(
         self,
@@ -35,73 +99,118 @@ class MockLLMProvider(BaseLLMProvider):
         start_time = time.perf_counter()
 
         if not context_chunks:
-            return GroundedAnswer(
-                answer="I do not have sufficient evidence from the provided documents to answer this question.",
-                citations=[],
-                insufficient_evidence=True,
-                model_name=self._model_name,
-                input_tokens=len(question.split()),
-                output_tokens=15,
-                latency_ms=int((time.perf_counter() - start_time) * 1000),
-            )
+            return self._abstention_response(len(question.split()), start_time, self._model_name)
 
-        q_lower = question.lower()
-        # Filter stopwords to capture true informative semantic query terms
-        all_words = re.findall(r"\w+", q_lower)
-        informative_terms = set(w for w in all_words if len(w) > 2 and w not in STOP_WORDS)
+        total_input_tokens = sum(len(getattr(c, "content", "").split()) for c in context_chunks)
+        content_terms = _tokenize_content(question, remove_framing=True)
 
-        if not informative_terms:
-            return GroundedAnswer(
-                answer="I do not have sufficient evidence from the provided documents to answer this question.",
-                citations=[],
-                insufficient_evidence=True,
-                model_name=self._model_name,
-                input_tokens=len(all_words),
-                output_tokens=15,
-                latency_ms=int((time.perf_counter() - start_time) * 1000),
-            )
+        if not content_terms:
+            return self._abstention_response(len(question.split()), start_time, self._model_name)
 
-        matched_sentences = []
-        raw_citations = []
-
+        # Build sentence corpus across retrieved chunks for DF/IDF calculation
+        sentences_info: List[Tuple[Any, str, Set[str], Set[str], int]] = []
+        chunk_sentences_map: Dict[int, List[str]] = {}
         for chunk in context_chunks:
             content = getattr(chunk, "content", "")
-            sentences = re.split(r"(?<=[.!?])\s+", content)
-
-            for s in sentences:
+            raw_sentences = re.split(r"(?<=[.!?])\s+|\n+", content)
+            cleaned_list: List[str] = []
+            for s in raw_sentences:
                 s_clean = s.strip()
-                if len(s_clean) < 20:
+                if len(s_clean) >= 18:
+                    cleaned_list.append(s_clean)
+            chunk_key = id(chunk)
+            chunk_sentences_map[chunk_key] = cleaned_list
+            for local_idx, s_clean in enumerate(cleaned_list):
+                s_words = _tokenize_content(s_clean, remove_framing=False)
+                if not s_words:
                     continue
-                s_words = set(re.findall(r"\w+", s_clean.lower())) - STOP_WORDS
-                overlap = len(informative_terms.intersection(s_words))
-                # Must match at least 2 informative terms or >= 40% of informative terms
-                min_threshold = max(2, int(len(informative_terms) * 0.4))
-                if overlap >= min_threshold:
-                    matched_sentences.append((overlap, s_clean, chunk))
+                s_stems = {_stem_prefix(w) for w in s_words}
+                sentences_info.append((chunk, s_clean, s_words, s_stems, local_idx))
 
-        # Sort sentences by keyword relevance
-        matched_sentences.sort(key=lambda x: x[0], reverse=True)
+        if not sentences_info:
+            return self._abstention_response(total_input_tokens, start_time, self._model_name)
+
+        num_sentences = len(sentences_info)
+        # Document frequency per query content term across retrieved sentences
+        term_df: Dict[str, int] = {}
+        for term in content_terms:
+            df = sum(1 for _, _, sw, ss, _ in sentences_info if _term_matches_vocab(term, sw, ss))
+            term_df[term] = df
+
+        # Honest abstention gate: detect queries whose core entities/predicates lack evidence across context
+        missing_terms = [t for t, df in term_df.items() if df == 0]
+        missing_ratio = len(missing_terms) / max(1, len(content_terms))
+        if len(missing_terms) >= 2 and missing_ratio >= 0.35:
+            return self._abstention_response(total_input_tokens, start_time, self._model_name)
+
+        # Score sentences via IDF-weighted overlap
+        matched_sentences: List[Tuple[float, str, str, Any]] = []
+        for chunk, s_clean, s_words, s_stems, local_idx in sentences_info:
+            score = 0.0
+            matched_count = 0
+            for term in content_terms:
+                if _term_matches_vocab(term, s_words, s_stems):
+                    df = max(1, term_df[term])
+                    idf = math.log((num_sentences + 1.0) / (df + 0.5)) + 0.25
+                    score += idf
+                    matched_count += 1
+
+            # Require meaningful informative overlap
+            min_match = 1 if (len(content_terms) <= 2) else max(2, int(len(content_terms) * 0.30))
+            if matched_count >= min_match and score > 0.0:
+                excerpt = s_clean
+                cite_quote = s_clean
+                siblings = chunk_sentences_map.get(id(chunk), [])
+                if local_idx + 1 < len(siblings):
+                    nxt = siblings[local_idx + 1]
+                    if re.match(r"^(Typical|This|It|These|Specifically|For example|In contrast)\b", nxt) or (
+                        len(s_clean) < 160 and any(ch.isdigit() for ch in nxt)
+                    ):
+                        combined = f"{s_clean} {nxt}"
+                        excerpt = combined
+                        # Keep citation quote strictly verbatim-supported inside raw chunk content
+                        if CitationValidator.validate_citation_quote(combined, getattr(chunk, "content", "")):
+                            cite_quote = combined
+                matched_sentences.append((score, excerpt, cite_quote, chunk))
 
         if not matched_sentences:
-            return GroundedAnswer(
-                answer="I do not have sufficient evidence from the provided documents to answer this question.",
-                citations=[],
-                insufficient_evidence=True,
-                model_name=self._model_name,
-                input_tokens=sum(len(getattr(c, "content", "").split()) for c in context_chunks),
-                output_tokens=15,
-                latency_ms=int((time.perf_counter() - start_time) * 1000),
-            )
+            return self._abstention_response(total_input_tokens, start_time, self._model_name)
 
-        # Synthesize top 1-3 sentences into an answer
-        selected = matched_sentences[:3]
-        answer_parts = []
-        for _, s_text, chunk in selected:
+        matched_sentences.sort(key=lambda x: x[0], reverse=True)
+
+        # Select up to 4 non-duplicate sentences ensuring multi-document coverage when present
+        selected: List[Tuple[float, str, str, Any]] = []
+        seen_texts: Set[str] = set()
+        seen_docs: Set[str] = set()
+
+        # Pass 1: Highest-scoring sentence from each distinct document represented
+        for item in matched_sentences:
+            _, s_text, _, chunk = item
+            doc_id = str(getattr(chunk, "document_id", getattr(chunk, "document_filename", "")))
+            if doc_id not in seen_docs and s_text not in seen_texts:
+                selected.append(item)
+                seen_texts.add(s_text)
+                seen_docs.add(doc_id)
+                if len(selected) >= 4:
+                    break
+
+        # Pass 2: Fill up to 4 total highest-scoring sentences (preferring multi-chunk richness)
+        for item in matched_sentences:
+            if len(selected) >= 4:
+                break
+            _, s_text, _, _ = item
+            if s_text not in seen_texts:
+                selected.append(item)
+                seen_texts.add(s_text)
+
+        answer_parts: List[str] = []
+        raw_citations: List[Dict[str, str]] = []
+        for _, s_text, cite_quote, chunk in selected:
             chunk_id = getattr(chunk, "chunk_id", None) or getattr(chunk, "id", None)
             answer_parts.append(s_text)
             raw_citations.append({
                 "source_id": str(chunk_id),
-                "quote": s_text,
+                "quote": cite_quote,
             })
 
         answer_text = " ".join(answer_parts)
@@ -117,7 +226,7 @@ class MockLLMProvider(BaseLLMProvider):
             citations=validated_citations,
             insufficient_evidence=False,
             model_name=self._model_name,
-            input_tokens=sum(len(getattr(c, "content", "").split()) for c in context_chunks),
+            input_tokens=total_input_tokens,
             output_tokens=len(answer_text.split()),
             latency_ms=max(1, latency_ms),
         )
