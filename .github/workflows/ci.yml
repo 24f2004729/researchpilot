@@ -83,7 +83,7 @@ jobs:
       - name: Install Backend & Frontend Dependencies
         run: |
           pip install -r requirements.txt
-          cd apps/web && npm install && npx playwright install chromium
+          cd apps/web && npm install && npx playwright install --with-deps chromium
 
       - name: Build Next.js App
         run: |
