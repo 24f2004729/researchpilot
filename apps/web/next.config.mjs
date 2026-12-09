@@ -2,6 +2,9 @@
 const nextConfig = {
   reactStrictMode: true,
   async rewrites() {
+    if (process.env.VERCEL && !process.env.BACKEND_API_URL) {
+      return [];
+    }
     return [
       {
         source: '/api/v1/:path*',

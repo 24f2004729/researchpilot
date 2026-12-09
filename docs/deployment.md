@@ -1,12 +1,45 @@
 # Production & Free-Tier Deployment Guide
 
-ResearchPilot supports two deployment paths:
-1. **Docker Compose** (PostgreSQL 16 + pgvector + Redis + Celery Worker + FastAPI + Next.js)
-2. **Free-Tier Split Cloud Deployment** (Vercel Frontend + Render Docker Backend + PostgreSQL/pgvector)
+ResearchPilot supports three deployment paths:
+1. **Unified Vercel Services (`vercel.json`)** (Next.js 14 Frontend + Python 3.12 FastAPI Backend in a single deployment)
+2. **Docker Compose** (PostgreSQL 16 + pgvector + Redis + Celery Worker + FastAPI + Next.js)
+3. **Free-Tier Split Cloud Deployment** (Vercel Frontend + Render Docker Backend + PostgreSQL/pgvector)
 
 ---
 
-## Option 1: Full-Stack Docker Compose (Recommended for Self-Hosting)
+## Option 1: Unified Vercel Services Deployment (`vercel.json`)
+
+The root [`vercel.json`](../vercel.json) configures Vercel Services (`framework: "services"`) with two coordinated runtimes:
+- **`frontend`** (`apps/web`, Next.js 14) serving `/`, `/login`, `/dashboard`, and `/workspaces/[workspaceId]`.
+- **`backend`** (`services/api/main.py`, Python 3.12 FastAPI) serving `/api/v1/*`, `/health/*`, `/docs*`, and `/openapi.json`.
+
+### Verified Live Deployment Status
+- **Production Alias**: `https://researchpilot-eosin.vercel.app` (protected by Vercel Authentication / SSO Deployment Protection)
+- **Verified Endpoints**:
+  - `/` (`200 OK`, Next.js prerendered shell)
+  - `/login` (`200 OK`, Next.js authentication page)
+  - `/health/live` (`200 OK`, `{"status":"ok","service":"researchpilot-api"}`)
+  - `/health/ready` (`200 OK`, `{"status":"ready","database":"connected","storage":"available"}`)
+  - `/openapi.json` (`200 OK`, OpenAPI 3.1.0 schema)
+  - `/api/v1/workspaces` (`401 Unauthorized` JSON error with `request_id` and `x-ratelimit-*` headers, confirming FastAPI routing without Next.js rewrite conflicts)
+
+### Required Vercel Environment Variables
+Configured for `production` and `preview`:
+- `AUTH_SECRET` (encrypted secret)
+- `NEXT_PUBLIC_API_URL="/api/v1"`
+- `LLM_PROVIDER="mock"` (or `"openai"` / `"gemini"` with `LLM_API_KEY`)
+- `EMBEDDING_PROVIDER="local"`
+- `USE_RERANKER="true"`
+- `RATE_LIMIT_ENABLED="true"`
+- `ENVIRONMENT="production"`
+- `VERCEL_SUPPORT_LARGE_FUNCTIONS="1"` (needed for the ~369.9 MB Python RAG dependency bundle)
+
+> [!WARNING]
+> **Ephemeral `/tmp` Persistence Caveat on Serverless**: Without `DATABASE_URL` and object storage configured, `services/api/src/config.py` automatically falls back under `VERCEL=1` to SQLite (`/tmp/researchpilot.db`) and `/tmp/researchpilot_storage`. Serverless `/tmp` storage is ephemeral across cold starts and separate function invocations. For durable multi-instance persistence in production on Vercel, configure `DATABASE_URL` (e.g., Neon/PostgreSQL with `pgvector`, running `alembic upgrade head`) and S3-compatible private object storage (`OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_ACCESS_KEY`, `OBJECT_STORAGE_SECRET_KEY`).
+
+---
+
+## Option 2: Full-Stack Docker Compose (Recommended for Self-Hosting)
 
 Includes asynchronous **Celery + Redis** document workers and automatic Alembic database migrations (`001_initial_schema` + `002_pgvector_fts_indexes` creating pgvector HNSW and PostgreSQL GIN FTS indexes).
 
@@ -21,7 +54,7 @@ Verify live services:
 
 ---
 
-## Option 2: Free Cloud Deployment (Vercel + Render)
+## Option 3: Free Cloud Split Deployment (Vercel Frontend + Render Backend)
 
 ### Step A: Backend API + PostgreSQL (`render.yaml`)
 1. Push your fork to GitHub.

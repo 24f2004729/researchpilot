@@ -1,3 +1,4 @@
+import os
 import hashlib
 import logging
 import uuid
@@ -100,8 +101,12 @@ class DocumentService:
         db.add(job)
         db.commit()
 
-        # Enqueue task
-        cls.enqueue_ingestion(doc.id)
+        # Enqueue task (run synchronously on Vercel serverless so thread isn't frozen after 202 response)
+        if os.environ.get("VERCEL") == "1":
+            process_document(doc.id, db=db)
+            db.refresh(doc)
+        else:
+            cls.enqueue_ingestion(doc.id)
 
         return doc, False
 

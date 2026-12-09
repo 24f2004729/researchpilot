@@ -161,7 +161,7 @@ All metrics below are empirical measurements from running `python -m evaluation.
 - **Backend API**: Python 3.11 / 3.14, FastAPI, Pydantic v2, Celery + Redis worker.
 - **Database & Search**: PostgreSQL 16 + pgvector (`HNSW`) + Postgres FTS (`GIN`), SQLAlchemy 2.0, Alembic (`001` + `002` migrations).
 - **AI & Embeddings**: SentenceTransformers (`all-MiniLM-L6-v2` CPU), fastembed, pluggable OpenAI / Ollama (`LLM_BASE_URL`) / Gemini / Deterministic Mock providers.
-- **Infrastructure & CI**: Docker, Docker Compose, GitHub Actions (`ci.yml`), Render Blueprint (`render.yaml`), Vercel (`apps/web/vercel.json`).
+- **Infrastructure & CI**: Docker, Docker Compose, GitHub Actions (`ci.yml`), Vercel Services (`vercel.json`), Render Blueprint (`render.yaml`).
 
 ---
 
@@ -193,7 +193,12 @@ npm run dev
 ```bash
 docker-compose up --build
 ```
-See [`docs/deployment.md`](docs/deployment.md) for **free-tier cloud deployment** using `render.yaml` and `apps/web/vercel.json`.
+
+### Option C: Unified Vercel Services Cloud Deployment (`vercel.json`)
+- **Production URL**: `https://researchpilot-eosin.vercel.app` (protected by Vercel Authentication / SSO Deployment Protection; verified `READY` across Next.js 14 `frontend` and Python 3.12 FastAPI `backend` services).
+- **Persistence Caveat**: Default Hobby serverless configuration uses `/tmp` SQLite and local `/tmp` storage, which are ephemeral across cold starts; attach external PostgreSQL (`pgvector`) via `DATABASE_URL` and S3-compatible storage for durable production persistence.
+
+See [`docs/deployment.md`](docs/deployment.md) for Vercel Services setup, environment variables, and Render/Docker self-hosting instructions.
 
 ---
 

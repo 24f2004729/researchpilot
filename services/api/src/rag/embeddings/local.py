@@ -1,3 +1,4 @@
+import os
 import logging
 import hashlib
 import math
@@ -45,9 +46,13 @@ class LocalEmbeddingProvider(BaseEmbeddingProvider):
 
         try:
             from fastembed import TextEmbedding
-            self._embedder = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
+            cache_dir = "/tmp/fastembed_cache" if os.environ.get("VERCEL") == "1" else None
+            kwargs = {"model_name": "BAAI/bge-small-en-v1.5"}
+            if cache_dir:
+                kwargs["cache_dir"] = cache_dir
+            self._embedder = TextEmbedding(**kwargs)
             _GLOBAL_LOCAL_EMBEDDER = self._embedder
-            logger.info(f"Loaded local FastEmbed model.")
+            logger.info("Loaded local FastEmbed model.")
             return
         except Exception as e2:
             logger.warning(f"Could not initialize local model ({e2}). Using deterministic fallback.")

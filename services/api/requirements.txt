@@ -1,0 +1,17 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.6.0
+pydantic-settings>=2.2.0
+email-validator>=2.1.0
+sqlalchemy>=2.0.28
+alembic>=1.13.1
+pgvector>=0.2.5
+psycopg[binary]>=3.1.18
+pymupdf>=1.24.0
+python-multipart>=0.0.9
+pyjwt>=2.8.0
+bcrypt>=4.0.0
+httpx>=0.27.0
+openai>=1.14.0
+numpy>=1.26.0
+fastembed>=0.3.0

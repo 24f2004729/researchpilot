@@ -107,6 +107,22 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"RERANK_TOP_K ({self.RERANK_TOP_K}) must be less than or equal to RETRIEVAL_TOP_K ({self.RETRIEVAL_TOP_K})"
             )
+
+        # Serverless compatibility (Vercel Fluid Compute uses read-only filesystem except /tmp)
+        is_vercel = os.environ.get("VERCEL") == "1"
+        if is_vercel:
+            postgres_url = os.environ.get("POSTGRES_URL") or os.environ.get("POSTGRES_PRISMA_URL")
+            if self.DATABASE_URL == "sqlite:///./researchpilot.db":
+                self.DATABASE_URL = postgres_url if postgres_url else "sqlite:////tmp/researchpilot.db"
+            if self.OBJECT_STORAGE_LOCAL_DIR == "./storage/documents":
+                self.OBJECT_STORAGE_LOCAL_DIR = "/tmp/researchpilot_storage"
+
+        # Normalize postgres:// or bare postgresql:// URLs to psycopg3 SQLAlchemy dialect
+        if self.DATABASE_URL.startswith("postgres://"):
+            self.DATABASE_URL = "postgresql+psycopg://" + self.DATABASE_URL[len("postgres://"):]
+        elif self.DATABASE_URL.startswith("postgresql://"):
+            self.DATABASE_URL = "postgresql+psycopg://" + self.DATABASE_URL[len("postgresql://"):]
+
         return self
 
     @property

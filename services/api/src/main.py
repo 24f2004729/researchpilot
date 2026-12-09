@@ -1,3 +1,4 @@
+import os
 import time
 import uuid
 import logging
@@ -18,8 +19,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger("researchpilot")
 
-# Ensure local SQLite / dev tables exist; production PostgreSQL schemas are managed by Alembic migrations
-if settings.DATABASE_URL.startswith("sqlite") or settings.ENVIRONMENT == "development":
+# Ensure local SQLite / serverless tables exist cleanly; Postgres schemas can also use Alembic migrations
+if settings.DATABASE_URL.startswith("sqlite") or settings.ENVIRONMENT == "development" or os.environ.get("VERCEL") == "1":
     Base.metadata.create_all(bind=engine)
 
 
@@ -63,6 +64,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -136,3 +136,13 @@ def test_auth_jwt_parameter_compliance():
     payload = AuthService.decode_token(token)
     assert payload is not None
     assert payload["sub"] == "user_abc_123"
+
+
+def test_vercel_serverless_and_postgres_url_normalization(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    s_sqlite = Settings()
+    assert s_sqlite.DATABASE_URL == "sqlite:////tmp/researchpilot.db"
+    assert s_sqlite.OBJECT_STORAGE_LOCAL_DIR == "/tmp/researchpilot_storage"
+
+    s_pg = Settings(DATABASE_URL="postgres://user:pass@ep-123.neon.tech/neondb")
+    assert s_pg.DATABASE_URL == "postgresql+psycopg://user:pass@ep-123.neon.tech/neondb"
