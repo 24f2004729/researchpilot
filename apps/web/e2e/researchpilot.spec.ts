@@ -33,8 +33,9 @@ test.describe('ResearchPilot End-to-End Flow', () => {
     await page.locator('input[type="file"]').setInputFiles(tmpFile);
     await page.getByRole('button', { name: /Start Ingestion/i }).click();
 
-    // Wait for document badge transition to Ready
-    await expect(page.getByText('Ready').first()).toBeVisible({ timeout: 25_000 });
+    // Wait for exact status badge transition to Ready (covers cold-start embedder load)
+    await expect(page.getByText('Ready', { exact: true }).first()).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByText('1 ready', { exact: true })).toBeVisible({ timeout: 10_000 });
     fs.unlinkSync(tmpFile);
 
     // 4. Ask Factual Question & Verify Interactive Citation Inspector

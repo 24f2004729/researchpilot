@@ -18,8 +18,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger("researchpilot")
 
-# Ensure database tables exist
-Base.metadata.create_all(bind=engine)
+# Ensure local SQLite / dev tables exist; production PostgreSQL schemas are managed by Alembic migrations
+if settings.DATABASE_URL.startswith("sqlite") or settings.ENVIRONMENT == "development":
+    Base.metadata.create_all(bind=engine)
 
 
 class SlidingWindowRateLimiter:

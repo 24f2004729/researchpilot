@@ -42,6 +42,7 @@ services:
     command: >
       sh -c "alembic upgrade head && uvicorn services.api.src.main:app --host 0.0.0.0 --port 8000"
     environment:
+      - ENVIRONMENT=production
       - DATABASE_URL=postgresql+psycopg://postgres:postgrespassword@postgres:5432/researchpilot
       - REDIS_URL=redis://redis:6379/0
       - TASK_EXECUTION_MODE=celery
@@ -75,6 +76,7 @@ services:
     command: >
       celery -A services.api.src.worker.celery_app worker --loglevel=info --concurrency=2
     environment:
+      - ENVIRONMENT=production
       - DATABASE_URL=postgresql+psycopg://postgres:postgrespassword@postgres:5432/researchpilot
       - REDIS_URL=redis://redis:6379/0
       - TASK_EXECUTION_MODE=celery
