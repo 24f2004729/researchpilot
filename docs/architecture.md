@@ -2,7 +2,7 @@
 
 ## 1. System Overview
 
-ResearchPilot is an enterprise-grade, portfolio-ready AI research assistant engineered for multi-document question answering with verifiable, source-grounded citations. The architecture prioritizes data isolation, deterministic citation provenance, hybrid retrieval (dense semantic vectors combined with full-text keyword search), and observable system metrics.
+ResearchPilot is a multi-document AI research assistant built for source-grounded question answering with verifiable citations. The architecture prioritizes data isolation, deterministic citation provenance, hybrid retrieval (dense semantic vectors combined with full-text keyword search), and observable system metrics.
 
 ```mermaid
 flowchart TD

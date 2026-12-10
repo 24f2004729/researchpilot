@@ -35,7 +35,7 @@ This evaluation report presents reproducible empirical measurements for the **Re
 
 ## 4. Measured Experimental Results (Workspace-Wide Multi-Chunk Benchmark)
 
-All values below come directly from executing `python -m evaluation.run --dataset evaluation/datasets/benchmark_qa.jsonl` ([`benchmark_report.json`](../../evaluation/results/benchmark_report.json)):
+All values below come directly from executing `python -m evaluation.run --dataset evaluation/datasets/benchmark_qa.jsonl` ([`benchmark_report.json`](../evaluation/results/benchmark_report.json)):
 
 | Metric | Config 1: Dense Retrieval | Config 2: Hybrid Retrieval (RRF $k=60$) | Config 3: Hybrid + Reranking | Hybrid + Rerank vs Dense |
 | :--- | :--- | :--- | :--- | :--- |

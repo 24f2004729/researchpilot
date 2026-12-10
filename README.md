@@ -4,10 +4,10 @@
 [![Next.js](https://img.shields.io/badge/Frontend-Next.js%2015-black.svg?logo=next.js&logoColor=white)](https://nextjs.org)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%200.110+-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL%2016%20%2B%20pgvector-336791.svg?logo=postgresql&logoColor=white)](https://github.com/pgvector/pgvector)
-[![Recall@5](https://img.shields.io/badge/Recall%405-96.88%25-brightgreen.svg)](docs/portfolio/evaluation_report.md)
-[![Citation Validity](https://img.shields.io/badge/Citation%20Validity-100%25-success.svg)](docs/portfolio/evaluation_report.md)
-[![Abstention Accuracy](https://img.shields.io/badge/Abstention%20Accuracy-97.5%25-blueviolet.svg)](docs/portfolio/evaluation_report.md)
-[![p50 Latency](https://img.shields.io/badge/p50%20Latency-41.9ms-orange.svg)](docs/portfolio/evaluation_report.md)
+[![Recall@5](https://img.shields.io/badge/Recall%405-96.88%25-brightgreen.svg)](docs/evaluation_report.md)
+[![Citation Validity](https://img.shields.io/badge/Citation%20Validity-100%25-success.svg)](docs/evaluation_report.md)
+[![Abstention Accuracy](https://img.shields.io/badge/Abstention%20Accuracy-97.5%25-blueviolet.svg)](docs/evaluation_report.md)
+[![p50 Latency](https://img.shields.io/badge/p50%20Latency-41.9ms-orange.svg)](docs/evaluation_report.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 > **ResearchPilot** is a full-stack, multi-document AI research assistant built to answer complex questions across uploaded PDFs and technical documents **with verifiable inline citations, hybrid vector + keyword retrieval, and honest abstention when evidence is missing**.
@@ -150,7 +150,7 @@ All numbers below come directly from executing `python -m evaluation.run --datas
 | **p95 Latency (Total)** | **45.46 ms** | 54.13 ms | 58.36 ms | Bounded tail latency |
 | **Estimated Cost / Query** | **$0.000145** | $0.000146 | $0.000148 | Token estimate (`$0` in local CPU mode) |
 
-> **Why Hybrid + Normalized Reranking?** Min-max normalizing RRF (`[0, 1]`) before combining with lexical term density eliminates cross-scale domination (~10:1 raw density bias) and, paired with relevance-gated multi-document diversification (`min_score_ratio=0.72`), delivers the highest **Recall@1 (`62.50%`)**, **MRR (`0.7391`)**, and **nDCG@5 (`0.8571`)** plus **83.3% Recall@5** on cross-document comparison queries. See [`evaluation/results/summary.md`](evaluation/results/summary.md) and [`docs/portfolio/evaluation_report.md`](docs/portfolio/evaluation_report.md).
+> **Why Hybrid + Normalized Reranking?** Min-max normalizing RRF (`[0, 1]`) before combining with lexical term density eliminates cross-scale domination (~10:1 raw density bias) and, paired with relevance-gated multi-document diversification (`min_score_ratio=0.72`), delivers the highest **Recall@1 (`62.50%`)**, **MRR (`0.7391`)**, and **nDCG@5 (`0.8571`)** plus **83.3% Recall@5** on cross-document comparison queries. See [`evaluation/results/summary.md`](evaluation/results/summary.md) and [`docs/evaluation_report.md`](docs/evaluation_report.md).
 
 ---
 
@@ -178,7 +178,7 @@ researchpilot/
 ├── migrations/               # Alembic migrations (001_initial_schema, 002_pgvector_fts_indexes)
 ├── infrastructure/docker/    # Container build definitions
 ├── tests/                    # 29 pytest tests (vertical slice, parameters, reliability, security, HTTP E2E)
-├── docs/                     # Architecture, deployment guide, evaluation report & interview notes
+├── docs/                     # Architecture, deployment guide, and evaluation report
 ├── docker-compose.yml        # Full-stack PostgreSQL 16 (pgvector) + Redis + Celery + API + Web
 └── vercel.json               # Unified Vercel Services deployment configuration
 ```
@@ -249,8 +249,7 @@ npm run test:e2e
 ### Further Reading
 - **[System Architecture & Lifecycles](docs/architecture.md)** — Ingestion/query sequence diagrams, schema design, and threat mitigations.
 - **[Deployment Guide](docs/deployment.md)** — Vercel Services, Docker Compose, and Render deployment checklists.
-- **[Quantitative Evaluation Report](docs/portfolio/evaluation_report.md)** — Full metric definitions, category breakdown, and latency/cost numbers.
-- **[Technical Project Summary](docs/portfolio/project_summary.md)** & **[Architecture Q&A Notes](docs/portfolio/technical_interview_prep.md)** — Engineering trade-offs, abstention engine diagnostics, and failure postmortems.
+- **[Quantitative Evaluation Report](docs/evaluation_report.md)** — Full metric definitions, category breakdown, and latency/cost numbers.
 
 ---
 

@@ -56,3 +56,9 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Local specs, private notes, and personal PDFs
+ResearchPilot_Antigravity_Implementation_Spec.pdf
+BEL_CERTIFICATE.pdf
+docs/portfolio/
+docs/checklist.md
