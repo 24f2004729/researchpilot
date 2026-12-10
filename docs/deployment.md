@@ -1,7 +1,7 @@
 # Production & Free-Tier Deployment Guide
 
 ResearchPilot supports three deployment paths:
-1. **Unified Vercel Services (`vercel.json`)** (Next.js 14 Frontend + Python 3.12 FastAPI Backend in a single deployment)
+1. **Unified Vercel Services (`vercel.json`)** (Next.js 15 Frontend + Python 3.12 FastAPI Backend in a single deployment)
 2. **Docker Compose** (PostgreSQL 16 + pgvector + Redis + Celery Worker + FastAPI + Next.js)
 3. **Free-Tier Split Cloud Deployment** (Vercel Frontend + Render Docker Backend + PostgreSQL/pgvector)
 

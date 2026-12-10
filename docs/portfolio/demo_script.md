@@ -15,7 +15,7 @@ This demo script is designed for live portfolio walkthroughs and technical inter
 ### Step 2: Ingesting Research Literature (0:30 - 1:00)
 - **Action**: Click **Upload Document**, drag and drop `raft_consensus.pdf` or `raft_consensus.txt`.
 - **Narration**:
-  > *"When we upload a PDF or text file, the API immediately validates the magic bytes, file extension, and 25MB size limit before saving it with a randomized UUID storage key to private object storage. The backend returns HTTP 202 Accepted, and an asynchronous worker parses page metadata with PyMuPDF, chunks the text with bounded token overlap, computes dense vector embeddings, and bulk-inserts them into PostgreSQL."*
+  > *"When we upload a PDF or text file, the API validates the extension, MIME type, and 20MB streaming size cap before saving it with a randomized UUID storage key to private object storage. The backend returns HTTP 202 Accepted, and an asynchronous worker parses page metadata with PyMuPDF (up to 250 pages), chunks the text with bounded token overlap, computes dense vector embeddings, and indexes them."*
 - **Visual**: Show the real-time status badge transition from `Queued` $\rightarrow$ `Processing` $\rightarrow$ `Ready`.
 
 ---
@@ -47,5 +47,5 @@ This demo script is designed for live portfolio walkthroughs and technical inter
 ### Step 6: Quantitative Benchmarks & Architecture Walkthrough (2:35 - 3:00)
 - **Action**: Display `docs/portfolio/evaluation_report.md` and system architecture diagrams.
 - **Narration**:
-  > *"Rather than relying on subjective claims, we built a quantitative benchmarking toolkit. Across a 40-question labeled evaluation suite, hybrid search improved Recall@1 from 81.25% to 84.38% (+3.85%) and MRR from 0.854 to 0.875 with 100% citation validity and a 32ms p50 latency. The entire system is packaged with Docker Compose and automated GitHub Actions CI."*
+  > *"Rather than relying on subjective claims, we built a reproducible 40-question evaluation benchmark searched workspace-wide across 15 section chunks. Hybrid search + normalized reranking raised Recall@1 from 59.38% to 62.50% (+5.25% relative), MRR to 0.739, and nDCG@5 to 0.857 with 100% citation validity/support and ~41.9ms p50 latency. The entire stack is verified in GitHub Actions CI across pytest, Vitest, and Playwright E2E."*
 - **Closing**: Open the floor for technical questions on chunking trade-offs, pgvector indexing, or RRF math.

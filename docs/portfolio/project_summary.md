@@ -33,14 +33,14 @@ ResearchPilot combines:
 
 ```mermaid
 flowchart LR
-    A["User / Browser\n(Next.js 14)"] -->|SSE & REST| B["FastAPI Gateway\n(Auth & Tracing)"]
+    A["User / Browser\n(Next.js 15)"] -->|SSE & REST| B["FastAPI Gateway\n(Cookie/JWT Auth & Tracing)"]
     B --> C["Object Storage\n(Local / S3)"]
     B --> D["Ingestion Worker\n(PyMuPDF + Chunker)"]
     D --> E["Embedding Engine\n(all-MiniLM-L6-v2)"]
     E --> F[("PostgreSQL 16\n+ pgvector + FTS")]
     B --> G["Hybrid Search\n(pgvector + FTS + RRF)"]
     G --> H["Citation Guard\n& Grounding Validator"]
-    H --> I["LLM Provider\n(OpenAI / Local Mock)"]
+    H --> I["LLM Provider\n(OpenAI / Gemini / Ollama / Mock)"]
 ```
 
 ---
