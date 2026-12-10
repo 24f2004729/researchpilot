@@ -27,6 +27,32 @@ FRAMING_WORDS: Set[str] = {
     "make", "become", "subsequently", "initial", "configure", "handle",
 }
 
+OVERVIEW_INTENT_RE = re.compile(
+    r"\b(?:"
+    r"summari[sz](?:e|es|ed|ing|ation)?|summary|overview|tl;?dr|"
+    r"takeaways?|highlights?|key\s+points?|main\s+points?|"
+    r"executive\s+summary|synopsis|recap|outline|"
+    r"(?:explain|describe|tell\s+me\s+about)\s+(?:(?:this|the)\s+(?:doc|document|paper|pdf|file|report|article|text)|this|it)\b|"
+    r"what\s+(?:is|does)\s+(?:(?:this|the)\s+(?:doc|document|paper|pdf|file|report|article|text)|this|it)\s+(?:about|cover|contain|say|talk\s+about)"
+    r")\b",
+    re.IGNORECASE,
+)
+
+OVERVIEW_META_WORDS: Set[str] = {
+    "summarize", "summarise", "summarized", "summarised", "summarizing", "summarising",
+    "summary", "summarization", "summarisation", "overview", "tldr", "ldr",
+    "highlights", "highlight", "takeaways", "takeaway", "points", "point", "bullet",
+    "bullets", "key", "main", "major", "core", "brief", "short", "quick", "concise",
+    "executive", "recap", "gist", "outline", "synopsis", "abstract", "detail",
+    "details", "topics", "topic", "contents", "content", "file", "files", "pdf",
+    "text", "report", "notes", "slide", "slides", "article", "tell", "give", "list",
+    "show", "read", "covers", "cover", "contain", "contains", "talk", "talks",
+    "say", "says", "written", "entire", "whole", "full", "complete", "page", "pages",
+    "lines", "line", "words", "paragraph", "paragraphs",
+}
+
+_PAGE_STUB_RE = re.compile(r"^(?:page\s*\d+(?:\s*(?:of|/)\s*\d+)?|\d+\s*/\s*\d+)$", re.IGNORECASE)
+
 
 def _stem_prefix(token: str) -> str:
     """Normalizes English inflections cleanly via bounded prefix matching."""
@@ -66,6 +92,24 @@ def _term_matches_vocab(term: str, vocab: Set[str], vocab_stems: Set[str]) -> bo
     return stem in vocab_stems or any(v.startswith(stem) or stem.startswith(v) for v in vocab if len(v) >= 4)
 
 
+def has_overview_intent(question: str) -> bool:
+    """Detects whether the query asks to summarize or describe uploaded documents."""
+    return bool(OVERVIEW_INTENT_RE.search(question or ""))
+
+
+def _remaining_overview_terms(question: str) -> Set[str]:
+    tokens = _tokenize_content(question, remove_framing=True) - OVERVIEW_META_WORDS
+    return {t for t in tokens if not t.isdigit()}
+
+
+def is_overview_only_query(question: str) -> bool:
+    """
+    Returns True for general document summary/overview queries without external topic constraints
+    (e.g. 'SUMMARISE IT', 'Summarize this PDF in 5 bullets', 'What is this document about?').
+    """
+    return has_overview_intent(question) and len(_remaining_overview_terms(question)) == 0
+
+
 class MockLLMProvider(BaseLLMProvider):
     """
     Deterministic grounded generation provider for zero-cost local execution and benchmarks.
@@ -91,6 +135,83 @@ class MockLLMProvider(BaseLLMProvider):
             latency_ms=max(1, int((time.perf_counter() - start_time) * 1000)),
         )
 
+    def _extractive_overview(
+        self,
+        context_chunks: List[Any],
+        total_input_tokens: int,
+        start_time: float,
+    ) -> GroundedAnswer:
+        """Builds a multi-passage cited extractive summary for general overview/summarize queries."""
+        per_chunk_candidates: List[Tuple[Any, List[str]]] = []
+        for chunk in context_chunks:
+            content = getattr(chunk, "content", "")
+            raw_segments = re.split(r"(?<=[.!?])\s+|\n+", content)
+            substantive = [
+                s.strip()
+                for s in raw_segments
+                if len(s.strip()) >= 32 and not _PAGE_STUB_RE.match(s.strip())
+            ]
+            if not substantive:
+                substantive = [
+                    s.strip()
+                    for s in raw_segments
+                    if len(s.strip()) >= 18 and not _PAGE_STUB_RE.match(s.strip())
+                ]
+            if substantive:
+                per_chunk_candidates.append((chunk, substantive))
+
+        if not per_chunk_candidates:
+            return self._abstention_response(total_input_tokens, start_time, self._model_name)
+
+        picked: List[Tuple[str, Any]] = []
+        seen_quotes: Set[str] = set()
+
+        # Pass 1: One lead substantive passage from each retrieved chunk/page
+        for chunk, sents in per_chunk_candidates:
+            for sent in sents:
+                if sent not in seen_quotes:
+                    picked.append((sent, chunk))
+                    seen_quotes.add(sent)
+                    break
+            if len(picked) >= 5:
+                break
+
+        # Pass 2: Top off up to 5 points if fewer than 5 chunks contributed
+        if len(picked) < 5:
+            for chunk, sents in per_chunk_candidates:
+                for sent in sents:
+                    if len(picked) >= 5:
+                        break
+                    if sent not in seen_quotes:
+                        picked.append((sent, chunk))
+                        seen_quotes.add(sent)
+
+        answer_text = "Summary from the retrieved document passages:\n" + "\n".join(
+            f"- {quote}" for quote, _ in picked
+        )
+        raw_citations = [
+            {
+                "source_id": str(getattr(chunk, "chunk_id", None) or getattr(chunk, "id", None)),
+                "quote": quote,
+            }
+            for quote, chunk in picked
+        ]
+        validated_citations = CitationValidator.validate_citations(
+            raw_citations=raw_citations,
+            context_chunks=context_chunks,
+            answer_text=answer_text,
+        )
+        latency_ms = max(1, int((time.perf_counter() - start_time) * 1000))
+        return GroundedAnswer(
+            answer=answer_text,
+            citations=validated_citations,
+            insufficient_evidence=False,
+            model_name=self._model_name,
+            input_tokens=total_input_tokens,
+            output_tokens=len(answer_text.split()),
+            latency_ms=latency_ms,
+        )
+
     def generate(
         self,
         question: str,
@@ -102,9 +223,16 @@ class MockLLMProvider(BaseLLMProvider):
             return self._abstention_response(len(question.split()), start_time, self._model_name)
 
         total_input_tokens = sum(len(getattr(c, "content", "").split()) for c in context_chunks)
-        content_terms = _tokenize_content(question, remove_framing=True)
+        overview_requested = has_overview_intent(question)
+        content_terms = (
+            _remaining_overview_terms(question)
+            if overview_requested
+            else _tokenize_content(question, remove_framing=True)
+        )
 
         if not content_terms:
+            if overview_requested:
+                return self._extractive_overview(context_chunks, total_input_tokens, start_time)
             return self._abstention_response(len(question.split()), start_time, self._model_name)
 
         # Build sentence corpus across retrieved chunks for DF/IDF calculation

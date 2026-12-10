@@ -27,7 +27,7 @@ def get_llm_provider() -> BaseLLMProvider:
             timeout_seconds=settings.LLM_TIMEOUT_SECONDS,
             max_retries=settings.LLM_MAX_RETRIES,
         )
-    return MockLLMProvider(model_name=settings.LLM_MODEL)
+    return MockLLMProvider()
 
 
 __all__ = [

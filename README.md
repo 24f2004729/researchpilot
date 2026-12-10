@@ -177,7 +177,7 @@ researchpilot/
 ├── evaluation/               # 40-question benchmark dataset, metric computation & Markdown/JSON/CSV runner
 ├── migrations/               # Alembic migrations (001_initial_schema, 002_pgvector_fts_indexes)
 ├── infrastructure/docker/    # Container build definitions
-├── tests/                    # 28 pytest tests (vertical slice, parameters, reliability, security, HTTP E2E)
+├── tests/                    # 29 pytest tests (vertical slice, parameters, reliability, security, HTTP E2E)
 ├── docs/                     # Architecture, deployment guide, evaluation report & interview notes
 ├── docker-compose.yml        # Full-stack PostgreSQL 16 (pgvector) + Redis + Celery + API + Web
 └── vercel.json               # Unified Vercel Services deployment configuration
@@ -226,7 +226,7 @@ docker-compose up --build
 ## 8. Running Tests & Benchmarks
 
 ```bash
-# 1. Backend tests (28 pytest tests: parameter bounds, security isolation, rate limiting, Celery task, HTTP E2E SSE)
+# 1. Backend tests (29 pytest tests: parameter bounds, security isolation, rate limiting, Celery task, HTTP E2E SSE)
 pytest -v
 
 # 2. Reproducible 40-question workspace-wide evaluation benchmark (regenerates JSON, CSV & summary.md)

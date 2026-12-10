@@ -131,6 +131,23 @@ def test_http_api_full_lifecycle_sse_and_cleanup(monkeypatch):
         assert "event: done" in body
         assert "efSearch" in body
 
+        # 6b. Summarize Document Overview Request -> Must Synthesize With Citations (Not False-Abstain)
+        summary_res = client.post(
+            f"/api/v1/conversations/{conv_id}/messages",
+            json={
+                "question": "SUMMARISE IT",
+                "document_ids": [doc_id],
+                "stream": False,
+            },
+            headers=headers,
+        )
+        assert summary_res.status_code == 200
+        summary_payload = summary_res.json()
+        assert "sufficient evidence" not in summary_payload["content"].lower()
+        assert summary_payload["model_name"] == "mock-grounded-v1"
+        assert len(summary_payload["citations"]) >= 1
+        assert all(c["is_valid"] and c["is_supported"] for c in summary_payload["citations"])
+
         # 7. Ask Unanswerable Question (JSON mode) -> Must Abstain Honestly
         abstain_res = client.post(
             f"/api/v1/conversations/{conv_id}/messages",

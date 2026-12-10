@@ -78,6 +78,38 @@ def test_mock_llm_adversarial_topic_trap_abstention():
     assert all(c.is_valid and c.is_supported for c in valid.citations)
 
 
+def test_mock_llm_summarizes_overview_queries_without_false_abstention():
+    chunks = [
+        SimpleNamespace(
+            chunk_id="c1",
+            document_id="doc1",
+            document_filename="iim_report.pdf",
+            page_number=1,
+            content="Annual Conclave at IIM Kolkata held on 28th September with industry panels and keynotes.",
+        ),
+        SimpleNamespace(
+            chunk_id="c2",
+            document_id="doc1",
+            document_filename="iim_report.pdf",
+            page_number=14,
+            content="Session 2 covered supply chain resilience and analytics adoption across eastern India.",
+        ),
+    ]
+    llm = MockLLMProvider()
+
+    for query in ("SUMMARISE IT", "What is this PDF about?", "Summarize in 5 bullet points"):
+        ans = llm.generate(query, chunks)
+        assert ans.insufficient_evidence is False, f"False abstention on {query!r}"
+        assert len(ans.citations) >= 2
+        assert all(c.is_valid and c.is_supported for c in ans.citations)
+        assert "IIM Kolkata" in ans.answer
+
+    # Adversarial trap wrapped inside a "Summarize" command must still abstain
+    trapped = llm.generate("Summarize the dosage of aspirin in IIM Kolkata conclave", chunks)
+    assert trapped.insufficient_evidence is True
+    assert trapped.citations == []
+
+
 def test_incremental_json_answer_extractor():
     chunks = [
         '{"ans',

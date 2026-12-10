@@ -88,7 +88,7 @@ All values below come directly from executing `python -m evaluation.run --datase
 # Activate virtual environment
 .\.venv\Scripts\Activate.ps1
 
-# Run full automated test suite (28 backend tests)
+# Run full automated test suite (29 backend tests)
 pytest -v
 
 # Re-run exact benchmark and regenerate JSON, CSV, and summary.md

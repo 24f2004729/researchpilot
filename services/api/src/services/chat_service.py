@@ -3,12 +3,15 @@ import logging
 from typing import List, Optional, Dict, Any, AsyncGenerator
 from sqlalchemy.orm import Session
 from ..models.chat import Conversation, Message, MessageCitation
+from ..models.chunk import DocumentChunk
 from ..models.document import Document
 from ..config import settings
+from ..rag.retrieval.dense import CandidateChunk
 from ..rag.retrieval.hybrid import hybrid_search, FusedCandidate
 from ..rag.retrieval.reranker import get_reranker
 from ..rag.embeddings import get_embedding_provider
 from ..rag.generation import get_llm_provider, GroundedAnswer, Citation
+from ..rag.generation.mock import is_overview_only_query
 
 logger = logging.getLogger(__name__)
 
@@ -47,13 +50,84 @@ class ChatService:
         return docs
 
     @staticmethod
+    def _retrieve_overview_chunks(
+        db: Session,
+        workspace_id: str,
+        document_ids: Optional[List[str]] = None,
+        top_k: int = 5,
+    ) -> List[FusedCandidate]:
+        """Samples representative chunks spanning the active document(s) for overview/summary prompts."""
+        query = (
+            db.query(DocumentChunk, Document.filename)
+            .join(Document, DocumentChunk.document_id == Document.id)
+            .filter(Document.workspace_id == workspace_id)
+            .filter(Document.status == "ready")
+        )
+        if document_ids:
+            query = query.filter(Document.id.in_(document_ids))
+
+        rows = query.order_by(Document.created_at.asc(), DocumentChunk.chunk_index.asc()).all()
+        if not rows:
+            return []
+
+        n = len(rows)
+        if n <= top_k:
+            sampled_indices = list(range(n))
+        elif top_k <= 1:
+            sampled_indices = [0]
+        else:
+            seen_docs = set()
+            doc_first_indices: List[int] = []
+            for idx, (chunk, _) in enumerate(rows):
+                if chunk.document_id not in seen_docs:
+                    seen_docs.add(chunk.document_id)
+                    doc_first_indices.append(idx)
+            chosen = set(doc_first_indices[:top_k])
+            for step in range(top_k):
+                if len(chosen) >= top_k:
+                    break
+                even_idx = int(round(step * (n - 1) / max(1, top_k - 1)))
+                chosen.add(even_idx)
+            sampled_indices = sorted(chosen)[:top_k]
+
+        candidates: List[FusedCandidate] = []
+        for idx in sampled_indices:
+            chunk, filename = rows[idx]
+            candidates.append(
+                FusedCandidate(
+                    candidate=CandidateChunk(
+                        chunk_id=chunk.id,
+                        document_id=chunk.document_id,
+                        document_filename=filename,
+                        chunk_index=chunk.chunk_index,
+                        content=chunk.content,
+                        page_number=chunk.page_number,
+                        section_title=chunk.section_title,
+                        score=1.0,
+                        retrieval_method="overview",
+                    ),
+                    rrf_score=1.0,
+                )
+            )
+        return candidates
+
+    @classmethod
     def retrieve_context(
+        cls,
         db: Session,
         workspace_id: str,
         question: str,
         document_ids: Optional[List[str]] = None,
     ) -> List[FusedCandidate]:
         """Executes hybrid retrieval followed by optional post-retrieval reranking."""
+        if is_overview_only_query(question):
+            return cls._retrieve_overview_chunks(
+                db=db,
+                workspace_id=workspace_id,
+                document_ids=document_ids,
+                top_k=settings.RERANK_TOP_K,
+            )
+
         embedder = get_embedding_provider()
         pool_limit = settings.RETRIEVAL_TOP_K if settings.USE_RERANKER else settings.RERANK_TOP_K
         candidates = hybrid_search(

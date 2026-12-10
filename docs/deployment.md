@@ -14,7 +14,7 @@ The root [`vercel.json`](../vercel.json) configures Vercel Services (`framework:
 - **`backend`** (`services/api/main.py`, Python `3.12` FastAPI) serving `/api/v1/*` and `/health/*` (`/docs`, `/redoc`, and `/openapi.json` are disabled in production by default).
 
 ### Verified Live Deployment Status
-- **Production Alias**: `https://researchpilot-eosin.vercel.app` (Vercel Hobby `$0` free plan; deployment `dpl_8M7pNLUn2CjS3j54KiwgsXx7Ru3M`, protected by Vercel Authentication / SSO Deployment Protection)
+- **Production Alias**: `https://researchpilot-eosin.vercel.app` (Vercel Hobby `$0` free plan; deployment `dpl_6v4UqQukQ84WuBawVPDYNuzav1pS`, protected by Vercel Authentication / SSO Deployment Protection)
 - **Zero-Cost (`$0`) Runtime Stack**: Runs with `LLM_PROVIDER="mock"`, `EMBEDDING_PROVIDER="local"` (CPU inference), `RATE_LIMIT_ENABLED="true"`, and serverless `/tmp` fallback (no paid add-ons or third-party AI API charges).
 - **Verified Endpoints**:
   - `/` (`200 OK`, Next.js `15.5.29` prerendered shell with CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`)

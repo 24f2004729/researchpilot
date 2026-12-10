@@ -14,7 +14,7 @@ These evidence-backed bullets follow the **Action + Engineering Implementation +
 > **Diagnosed and resolved cross-scale reranker saturation and multi-document candidate starvation** by normalizing RRF scores against lexical coverage density and introducing bounded document diversification, lifting **Recall@1 from 59.38% to 62.50%** (+5.25% relative) and **Cross-Document Recall@5 to 83.3%** without sacrificing sub-45ms latency.
 
 ### Option 4: Backend Reliability, Security & Testing Focus
-> **Architected multi-tenant workspace isolation**, **HttpOnly** cookie/JWT sessions with `jti` revocation, **Celery/Redis** document ingestion workers, sliding-window rate limiting, and **pgvector HNSW / Postgres GIN** migrations; validated security boundaries and API lifecycles across **28 automated pytest tests** (tenant isolation, streaming upload limits, CORS/CSP headers, SSE streaming) alongside **Vitest**, **Playwright E2E**, and live Vercel Services deployment.
+> **Architected multi-tenant workspace isolation**, **HttpOnly** cookie/JWT sessions with `jti` revocation, **Celery/Redis** document ingestion workers, sliding-window rate limiting, and **pgvector HNSW / Postgres GIN** migrations; validated security boundaries and API lifecycles across **29 automated pytest tests** (tenant isolation, streaming upload limits, CORS/CSP headers, SSE streaming) alongside **Vitest**, **Playwright E2E**, and live Vercel Services deployment.
 
 ---
 
@@ -22,4 +22,4 @@ These evidence-backed bullets follow the **Action + Engineering Implementation +
 * **Full-Stack RAG**: Built an AI research assistant (**Next.js 15**, **FastAPI**, **PostgreSQL/pgvector**) featuring Celery background ingestion, SSE streaming chat, and an interactive Citation Inspector.
 * **Hybrid Retrieval**: Combined pgvector cosine search and full-text keyword search via RRF + normalized reranking, improving **Recall@1 to 62.5%**, **Recall@5 to 96.9%**, and **nDCG@5 to 0.857** across 40 workspace-wide queries.
 * **Grounded Citations**: Implemented verbatim quote validation and DF-weighted abstention checks, achieving **100% citation validity/support** and **97.5% abstention accuracy** at **~42ms p50 latency**.
-* **Reliability & QA**: Enforced database-level tenant isolation, `HttpOnly` cookie/JWT security hardening, and CI automation (**28 pytest tests**, Vitest, Playwright E2E) with zero-cost local execution and Vercel/Render deployment configs.
+* **Reliability & QA**: Enforced database-level tenant isolation, `HttpOnly` cookie/JWT security hardening, and CI automation (**29 pytest tests**, Vitest, Playwright E2E) with zero-cost local execution and Vercel/Render deployment configs.
