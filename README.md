@@ -35,10 +35,12 @@ Instead of inventing page numbers or hallucinating confident answers when docume
 
 ### Core User Workflow
 1. **Create Isolated Workspaces**: Sign in (`HttpOnly` session cookies) and organize research papers, specs, or notes inside tenant-isolated workspaces.
-2. **Upload Documents (`PDF` & `TXT`)**: Drag and drop files (validated by extension, MIME type, `20 MB` streaming size cap, `250`-page PDF cap, and SHA-256 duplicate detection). Watch real-time ingestion states (`Queued` → `Processing` → `Ready` / `Failed`) with safe retry and cleanup on delete.
-3. **Ask Single-Document or Cross-Document Questions**: Query a single paper, compare multiple documents side by side, or filter active documents while answers stream live over **Server-Sent Events (SSE)**.
-4. **Verify Every Claim in One Click**: Click any inline citation pill (e.g. `[1]`) to open the **Source Citation Panel**, showing the source filename, page number, section heading, verbatim quoted excerpt, and validation status.
+2. **Upload Documents (`PDF`, `TXT`, `MD`)**: Drag and drop files (validated by extension, MIME type, `20 MB` streaming size cap, `250`-page PDF cap, and SHA-256 duplicate detection). Watch real-time ingestion states (`Queued` → `Processing` → `Ready` / `Failed`) with safe retry and cleanup on delete.
+3. **Ask Single-Document or Cross-Document Questions**: Query a single paper, summarize an uploaded file (`"Summarize it"`), compare multiple documents side by side, or filter active documents while answers stream live over **Server-Sent Events (SSE)**.
+4. **Verify Every Claim in One Click**: Click any inline citation badge under **Grounding Citations** to open the **Citation Inspector**, showing the source filename, page number, verbatim quoted excerpt, and validation status.
 5. **Refuse Unsupported Queries Honestly**: When a question cannot be answered from your uploaded corpus — including adversarial questions disguised with real paper keywords — ResearchPilot abstains rather than fabricating an answer.
+
+> See the **[Usage & Prompting Guide](docs/usage_guide.md)** for a full walkthrough, ready-to-use prompts (summaries, cross-doc comparisons, exact lookups), and tips for offline `mock-grounded-v1` vs live Gemini/Ollama LLMs.
 
 ### Key API & Application Capabilities
 
@@ -178,7 +180,7 @@ researchpilot/
 ├── migrations/               # Alembic migrations (001_initial_schema, 002_pgvector_fts_indexes)
 ├── infrastructure/docker/    # Container build definitions
 ├── tests/                    # 29 pytest tests (vertical slice, parameters, reliability, security, HTTP E2E)
-├── docs/                     # Architecture, deployment guide, and evaluation report
+├── docs/                     # Usage guide, architecture, deployment guide, and evaluation report
 ├── docker-compose.yml        # Full-stack PostgreSQL 16 (pgvector) + Redis + Celery + API + Web
 └── vercel.json               # Unified Vercel Services deployment configuration
 ```
@@ -247,6 +249,7 @@ npm run test:e2e
 - **Benchmark Corpus & OCR Scope**: The reproducible benchmark uses `MockLLMProvider` across 3 `.txt` systems papers in SQLite (live Postgres `pgvector` HNSW/GIN + Celery are verified structurally via migrations, tests, and Docker Compose). Scanned image-only PDFs without a text layer are safely rejected (`EMPTY_OR_SCANNED_DOCUMENT`) rather than OCR-processed.
 
 ### Further Reading
+- **[Usage & Prompting Guide](docs/usage_guide.md)** — Step-by-step workspace walkthrough, prompt templates, and troubleshooting.
 - **[System Architecture & Lifecycles](docs/architecture.md)** — Ingestion/query sequence diagrams, schema design, and threat mitigations.
 - **[Deployment Guide](docs/deployment.md)** — Vercel Services, Docker Compose, and Render deployment checklists.
 - **[Quantitative Evaluation Report](docs/evaluation_report.md)** — Full metric definitions, category breakdown, and latency/cost numbers.
