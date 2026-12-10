@@ -1,8 +1,11 @@
 import json
+import logging
 from typing import List, AsyncGenerator
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
+
+logger = logging.getLogger(__name__)
 from ..database import get_db
 from ..models.user import User
 from ..models.workspace import Workspace
@@ -147,8 +150,12 @@ async def ask_question(
                     event_type = event.get("type", "message")
                     event_payload = json.dumps(event)
                     yield f"event: {event_type}\ndata: {event_payload}\n\n"
-            except Exception as e:
-                err_data = json.dumps({"code": "STREAM_ERROR", "message": str(e)})
+            except ValueError as e:
+                err_data = json.dumps({"code": "INVALID_REQUEST", "message": str(e)})
+                yield f"event: error\ndata: {err_data}\n\n"
+            except Exception:
+                logger.exception("Unhandled streaming error in ask_question")
+                err_data = json.dumps({"code": "STREAM_ERROR", "message": "Unable to complete streamed response. Please try again."})
                 yield f"event: error\ndata: {err_data}\n\n"
             finally:
                 stream_db.close()

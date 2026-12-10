@@ -64,11 +64,16 @@ class GeminiLLMProvider(BaseLLMProvider):
             },
         }
 
-        last_error: Optional[Exception] = None
+        last_error: Optional[str] = None
         for attempt in range(self._max_retries + 1):
             try:
                 with httpx.Client(timeout=self._timeout) as client:
-                    resp = client.post(url, params={"key": self._api_key}, json=payload)
+                    # Send API key in header rather than URL query params to avoid URL/log leakage
+                    resp = client.post(
+                        url,
+                        headers={"x-goog-api-key": self._api_key},
+                        json=payload,
+                    )
                     resp.raise_for_status()
                     data = resp.json()
 
@@ -109,13 +114,14 @@ class GeminiLLMProvider(BaseLLMProvider):
                     latency_ms=latency_ms,
                 )
             except Exception as e:
-                last_error = e
+                err_code = f"HTTP {e.response.status_code}" if isinstance(e, httpx.HTTPStatusError) else type(e).__name__
+                last_error = err_code
                 if attempt < self._max_retries:
                     backoff = 0.5 * (2 ** attempt)
-                    logger.warning(f"Gemini generation attempt {attempt + 1} failed ({e}); retrying in {backoff}s")
+                    logger.warning(f"Gemini generation attempt {attempt + 1} failed ({err_code}); retrying in {backoff}s")
                     time.sleep(backoff)
 
-        raise RuntimeError(f"Gemini generation failed after {self._max_retries + 1} attempts: {last_error}")
+        raise RuntimeError(f"Gemini generation failed after {self._max_retries + 1} attempts ({last_error}).")
 
     async def stream_generate(
         self,

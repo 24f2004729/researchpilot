@@ -26,7 +26,28 @@ async def upload_document(
     # Verify user owns workspace
     verify_workspace_access(workspace_id=workspace_id, user=user, db=db)
 
-    content = await file.read()
+    from ..config import settings
+
+    # Stream upload in bounded chunks to reject oversized files before buffering into memory
+    chunks: list[bytes] = []
+    total_bytes = 0
+    max_bytes = settings.MAX_UPLOAD_SIZE_BYTES
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total_bytes += len(chunk)
+        if total_bytes > max_bytes:
+            max_mb = max_bytes / (1024 * 1024)
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail={
+                    "code": "FILE_TOO_LARGE",
+                    "message": f"File size exceeds maximum limit of {max_mb:.1f} MB.",
+                },
+            )
+        chunks.append(chunk)
+    content = b"".join(chunks)
     try:
         doc, is_dup = DocumentService.upload_document(
             db=db,

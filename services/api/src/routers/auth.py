@@ -1,26 +1,57 @@
-from datetime import timedelta
-from fastapi import APIRouter, Depends, HTTPException, status
+import hmac
+from typing import Optional
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
+from ..config import settings
 from ..database import get_db
 from ..models.user import User
 from ..services.auth_service import AuthService
 from ..schemas.api import UserRegisterRequest, UserLoginRequest, TokenResponse, UserResponse
-from .deps import get_current_user
+from .deps import extract_bearer_or_cookie_token, get_current_user
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
+def _set_auth_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key=settings.ACCESS_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        secure=(settings.ENVIRONMENT.lower() == "production"),
+        samesite="lax",
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        path="/",
+    )
+
+
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(req: UserRegisterRequest, db: Session = Depends(get_db)):
+def register(req: UserRegisterRequest, response: Response, db: Session = Depends(get_db)):
+    if not settings.ALLOW_PUBLIC_REGISTRATION:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "REGISTRATION_DISABLED", "message": "Public registration is currently disabled."},
+        )
+
+    if settings.REGISTRATION_INVITE_CODE:
+        provided = (req.invite_code or "").encode("utf-8")
+        expected = settings.REGISTRATION_INVITE_CODE.encode("utf-8")
+        if not hmac.compare_digest(provided, expected):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "INVALID_INVITE_CODE", "message": "Valid invite code required for registration."},
+            )
+
     try:
         user = AuthService.register_user(db, req.email, req.password)
-    except ValueError as e:
+    except ValueError:
+        # Generic error message prevents account email enumeration
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "USER_EXISTS", "message": str(e)},
+            detail={"code": "REGISTRATION_FAILED", "message": "Unable to complete registration with those details."},
         )
 
     token = AuthService.create_access_token({"sub": user.id, "email": user.email})
+    _set_auth_cookie(response, token)
     return TokenResponse(
         access_token=token,
         token_type="bearer",
@@ -30,7 +61,7 @@ def register(req: UserRegisterRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(req: UserLoginRequest, db: Session = Depends(get_db)):
+def login(req: UserLoginRequest, response: Response, db: Session = Depends(get_db)):
     user = AuthService.authenticate_user(db, req.email, req.password)
     if not user:
         raise HTTPException(
@@ -39,12 +70,32 @@ def login(req: UserLoginRequest, db: Session = Depends(get_db)):
         )
 
     token = AuthService.create_access_token({"sub": user.id, "email": user.email})
+    _set_auth_cookie(response, token)
     return TokenResponse(
         access_token=token,
         token_type="bearer",
         user_id=user.id,
         email=user.email,
     )
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    request: Request,
+    response: Response,
+    authorization: Optional[str] = Header(None),
+):
+    token = extract_bearer_or_cookie_token(request, authorization)
+    if token:
+        AuthService.revoke_token(token)
+    response.delete_cookie(
+        key=settings.ACCESS_COOKIE_NAME,
+        httponly=True,
+        secure=(settings.ENVIRONMENT.lower() == "production"),
+        samesite="lax",
+        path="/",
+    )
+    return None
 
 
 @router.get("/me", response_model=UserResponse)

@@ -56,7 +56,12 @@ export default function DashboardPage() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Clear local session state even if network request fails
+    }
     auth.clear();
     router.push('/login');
   };

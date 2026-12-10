@@ -146,3 +146,21 @@ def test_vercel_serverless_and_postgres_url_normalization(monkeypatch):
 
     s_pg = Settings(DATABASE_URL="postgres://user:pass@ep-123.neon.tech/neondb")
     assert s_pg.DATABASE_URL == "postgresql+psycopg://user:pass@ep-123.neon.tech/neondb"
+
+
+def test_production_rejects_default_or_short_auth_secret():
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, ENVIRONMENT="production")
+
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            ENVIRONMENT="production",
+            AUTH_SECRET="production-secret-must-be-min-32-chars-long-secure",
+        )
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, ENVIRONMENT="production", AUTH_SECRET="too-short-secret")
+
+    s_prod = Settings(_env_file=None, ENVIRONMENT="production", AUTH_SECRET="v" * 40)
+    assert s_prod.expose_api_docs is False

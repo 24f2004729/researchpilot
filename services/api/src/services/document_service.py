@@ -16,8 +16,10 @@ logger = logging.getLogger(__name__)
 ALLOWED_EXTENSIONS = {"pdf", "txt", "md"}
 ALLOWED_MIME_TYPES = {
     "application/pdf",
+    "application/x-pdf",
     "text/plain",
     "text/markdown",
+    "text/x-markdown",
     "application/octet-stream",
 }
 
@@ -31,6 +33,11 @@ class DocumentService:
         ext = filename.rsplit(".", 1)[1].lower()
         if ext not in ALLOWED_EXTENSIONS:
             raise ValueError(f"Unsupported file format '.{ext}'. Supported: {list(ALLOWED_EXTENSIONS)}")
+
+        if mime_type:
+            normalized_mime = mime_type.split(";", 1)[0].strip().lower()
+            if normalized_mime and normalized_mime not in ALLOWED_MIME_TYPES:
+                raise ValueError(f"Unsupported MIME type '{normalized_mime}'.")
 
         if len(content) == 0:
             raise ValueError("Uploaded file is empty.")

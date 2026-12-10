@@ -106,14 +106,28 @@ def process_document(document_id: str, db: Optional[Session] = None) -> bool:
 
     except Exception as e:
         db.rollback()
-        logger.exception(f"Ingestion failed for document {document_id}: {e}")
+        logger.exception(f"Ingestion failed for document {document_id}")
+        # Persist structured error category without exposing raw internal stack/path strings
+        if isinstance(e, FileNotFoundError):
+            safe_err_code = "STORAGE_FILE_NOT_FOUND"
+        elif isinstance(e, ValueError):
+            msg = str(e).lower()
+            if "no extractable text" in msg or "scanned" in msg or "empty" in msg:
+                safe_err_code = "EMPTY_OR_SCANNED_DOCUMENT"
+            elif "pdf" in msg or "page count" in msg:
+                safe_err_code = "INVALID_OR_OVERSIZED_PDF"
+            else:
+                safe_err_code = "DOCUMENT_VALIDATION_FAILED"
+        else:
+            safe_err_code = "INGESTION_FAILED"
+
         doc = db.query(Document).filter(Document.id == document_id).first()
         if doc:
             doc.status = "failed"
-            doc.error_code = str(e)[:100]
+            doc.error_code = safe_err_code
         if job:
             job.status = "failed"
-            job.error_code = str(e)[:100]
+            job.error_code = safe_err_code
             job.completed_at = datetime.now(timezone.utc)
         db.commit()
         return False

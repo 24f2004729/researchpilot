@@ -36,7 +36,6 @@ def keyword_search(
 
     if is_postgres:
         # Postgres full-text search using ts_rank_cd and plainto_tsquery
-        clean_query = query_text.replace("'", "''")
         fts_filter = text(
             f"to_tsvector('english', document_chunks.content) @@ plainto_tsquery('english', :q)"
         )

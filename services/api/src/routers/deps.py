@@ -1,24 +1,33 @@
-import uuid
 from typing import Optional
-from fastapi import Depends, HTTPException, Header, status
+from fastapi import Depends, HTTPException, Header, Request, status
 from sqlalchemy.orm import Session
+from ..config import settings
 from ..database import get_db
 from ..models.user import User
 from ..models.workspace import Workspace
 from ..services.auth_service import AuthService
 
 
+def extract_bearer_or_cookie_token(request: Request, authorization: Optional[str]) -> Optional[str]:
+    if authorization:
+        parts = authorization.strip().split(" ", 1)
+        if len(parts) == 2 and parts[0].lower() == "bearer" and parts[1].strip():
+            return parts[1].strip()
+    return request.cookies.get(settings.ACCESS_COOKIE_NAME)
+
+
 def get_current_user(
+    request: Request,
     authorization: Optional[str] = Header(None),
     db: Session = Depends(get_db),
 ) -> User:
-    if not authorization or not authorization.startswith("Bearer "):
+    token = extract_bearer_or_cookie_token(request, authorization)
+    if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"code": "UNAUTHORIZED", "message": "Missing or invalid authorization header."},
         )
 
-    token = authorization.split(" ")[1]
     payload = AuthService.decode_token(token)
     if not payload:
         raise HTTPException(

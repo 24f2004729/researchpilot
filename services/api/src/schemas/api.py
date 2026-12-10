@@ -1,17 +1,27 @@
 from datetime import datetime
 from typing import List, Optional, Any
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 # Auth Schemas
 class UserRegisterRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=6)
+    password: str = Field(min_length=8, max_length=72)
+    invite_code: Optional[str] = Field(default=None, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_bytes(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Password cannot be blank or whitespace only.")
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Password exceeds 72-byte maximum length.")
+        return v
 
 
 class UserLoginRequest(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(min_length=1, max_length=72)
 
 
 class TokenResponse(BaseModel):
@@ -61,7 +71,7 @@ class DocumentResponse(BaseModel):
 # Conversation & Message Schemas
 class ConversationCreateRequest(BaseModel):
     workspace_id: str
-    title: Optional[str] = "New Research Session"
+    title: Optional[str] = Field(default="New Research Session", max_length=255)
 
 
 class ConversationResponse(BaseModel):
@@ -105,8 +115,8 @@ class ConversationDetailResponse(BaseModel):
 
 
 class QuestionRequest(BaseModel):
-    question: str = Field(min_length=1)
-    document_ids: Optional[List[str]] = None
+    question: str = Field(min_length=1, max_length=4000)
+    document_ids: Optional[List[str]] = Field(default=None, max_length=50)
     stream: bool = False
 
 

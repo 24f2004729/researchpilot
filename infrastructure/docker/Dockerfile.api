@@ -17,7 +17,6 @@ COPY services/ ./services/
 COPY migrations/ ./migrations/
 COPY alembic.ini .
 COPY pytest.ini .
-COPY .env.example .env
 
 # Create storage directory
 RUN mkdir -p /app/storage/documents

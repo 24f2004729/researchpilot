@@ -1,13 +1,7 @@
 import { auth } from './auth';
 import { User, Workspace, Document, Conversation, Message, Citation } from './types';
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ||
-  (typeof window !== 'undefined' &&
-  window.location.hostname !== 'localhost' &&
-  window.location.hostname !== '127.0.0.1'
-    ? '/api/v1'
-    : 'http://127.0.0.1:8000/api/v1');
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
 export class ApiError extends Error {
   code: string;
@@ -21,12 +15,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = auth.getToken();
   const headers = new Headers(options.headers || {});
-
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
 
   if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
@@ -35,6 +24,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers,
+    credentials: 'include',
   });
 
   if (res.status === 204) {
@@ -75,6 +65,10 @@ export const api = {
 
   async getMe(): Promise<User> {
     return request<User>('/auth/me');
+  },
+
+  async logout(): Promise<void> {
+    return request('/auth/logout', { method: 'POST' });
   },
 
   // Workspaces
@@ -155,16 +149,15 @@ export const api = {
     },
     abortSignal?: AbortSignal,
   ): Promise<void> {
-    const token = auth.getToken();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
 
     try {
       const response = await fetch(`${API_BASE}/conversations/${conversationId}/messages`, {
         method: 'POST',
         headers,
+        credentials: 'include',
         body: JSON.stringify({
           question,
           document_ids: documentIds,
@@ -174,6 +167,10 @@ export const api = {
       });
 
       if (!response.ok) {
+        if (response.status === 401 && typeof window !== 'undefined') {
+          auth.clear();
+          window.location.href = '/login';
+        }
         const errorData = await response.json().catch(() => ({}));
         throw new ApiError(errorData.error?.message || 'Streaming failed', errorData.error?.code || 'STREAM_FAILED', response.status);
       }

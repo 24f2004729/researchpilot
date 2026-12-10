@@ -22,11 +22,9 @@ export default function LoginPage() {
     try {
       if (isRegister) {
         const res = await api.register(email, password);
-        auth.setToken(res.access_token);
         auth.setUser({ id: res.user_id, email: res.email, created_at: new Date().toISOString() });
       } else {
         const res = await api.login(email, password);
-        auth.setToken(res.access_token);
         auth.setUser({ id: res.user_id, email: res.email, created_at: new Date().toISOString() });
       }
       router.push('/dashboard');
@@ -111,7 +109,8 @@ export default function LoginPage() {
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
+                  maxLength={72}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"

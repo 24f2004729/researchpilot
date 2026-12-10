@@ -10,29 +10,33 @@ ResearchPilot supports three deployment paths:
 ## Option 1: Unified Vercel Services Deployment (`vercel.json`)
 
 The root [`vercel.json`](../vercel.json) configures Vercel Services (`framework: "services"`) with two coordinated runtimes:
-- **`frontend`** (`apps/web`, Next.js 14) serving `/`, `/login`, `/dashboard`, and `/workspaces/[workspaceId]`.
-- **`backend`** (`services/api/main.py`, Python 3.12 FastAPI) serving `/api/v1/*`, `/health/*`, `/docs*`, and `/openapi.json`.
+- **`frontend`** (`apps/web`, Next.js `15.5.29`) serving `/`, `/login`, `/dashboard`, and `/workspaces/[workspaceId]`.
+- **`backend`** (`services/api/main.py`, Python `3.12` FastAPI) serving `/api/v1/*` and `/health/*` (`/docs`, `/redoc`, and `/openapi.json` are disabled in production by default).
 
 ### Verified Live Deployment Status
-- **Production Alias**: `https://researchpilot-eosin.vercel.app` (protected by Vercel Authentication / SSO Deployment Protection)
+- **Production Alias**: `https://researchpilot-eosin.vercel.app` (Vercel Hobby `$0` free plan; deployment `dpl_8M7pNLUn2CjS3j54KiwgsXx7Ru3M`, protected by Vercel Authentication / SSO Deployment Protection)
+- **Zero-Cost (`$0`) Runtime Stack**: Runs with `LLM_PROVIDER="mock"`, `EMBEDDING_PROVIDER="local"` (CPU inference), `RATE_LIMIT_ENABLED="true"`, and serverless `/tmp` fallback (no paid add-ons or third-party AI API charges).
 - **Verified Endpoints**:
-  - `/` (`200 OK`, Next.js prerendered shell)
-  - `/login` (`200 OK`, Next.js authentication page)
+  - `/` (`200 OK`, Next.js `15.5.29` prerendered shell with CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`)
+  - `/login` (`200 OK`, Next.js authentication page with CSP & security headers)
   - `/health/live` (`200 OK`, `{"status":"ok","service":"researchpilot-api"}`)
   - `/health/ready` (`200 OK`, `{"status":"ready","database":"connected","storage":"available"}`)
-  - `/openapi.json` (`200 OK`, OpenAPI 3.1.0 schema)
-  - `/api/v1/workspaces` (`401 Unauthorized` JSON error with `request_id` and `x-ratelimit-*` headers, confirming FastAPI routing without Next.js rewrite conflicts)
+  - `/docs` & `/openapi.json` (`404 Not Found`, hidden in `ENVIRONMENT=production` unless `ENABLE_API_DOCS=true`)
+  - `/api/v1/workspaces` (`401 Unauthorized` JSON error with `request_id`, `Cache-Control: no-store`, security headers, and `X-RateLimit-*` headers, confirming FastAPI routing and auth enforcement without Next.js rewrite conflicts)
 
 ### Required Vercel Environment Variables
 Configured for `production` and `preview`:
-- `AUTH_SECRET` (encrypted secret)
+- `AUTH_SECRET` (encrypted secret; must be non-default and at least 32 characters when `ENVIRONMENT="production"`)
 - `NEXT_PUBLIC_API_URL="/api/v1"`
 - `LLM_PROVIDER="mock"` (or `"openai"` / `"gemini"` with `LLM_API_KEY`)
 - `EMBEDDING_PROVIDER="local"`
 - `USE_RERANKER="true"`
 - `RATE_LIMIT_ENABLED="true"`
 - `ENVIRONMENT="production"`
-- `VERCEL_SUPPORT_LARGE_FUNCTIONS="1"` (needed for the ~369.9 MB Python RAG dependency bundle)
+- `VERCEL_SUPPORT_LARGE_FUNCTIONS="1"` (needed for the ~369.88 MB Python RAG dependency bundle)
+- **Optional Access Hardening** (recommended before opening access beyond Vercel SSO):
+  - `ALLOW_PUBLIC_REGISTRATION="false"` or `REGISTRATION_INVITE_CODE="<secret>"` to prevent open self-signup
+  - `CORS_ORIGIN_REGEX` / `ALLOWED_ORIGINS` restricted strictly to deployed frontend origin(s)
 
 > [!WARNING]
 > **Ephemeral `/tmp` Persistence Caveat on Serverless**: Without `DATABASE_URL` and object storage configured, `services/api/src/config.py` automatically falls back under `VERCEL=1` to SQLite (`/tmp/researchpilot.db`) and `/tmp/researchpilot_storage`. Serverless `/tmp` storage is ephemeral across cold starts and separate function invocations. For durable multi-instance persistence in production on Vercel, configure `DATABASE_URL` (e.g., Neon/PostgreSQL with `pgvector`, running `alembic upgrade head`) and S3-compatible private object storage (`OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_ACCESS_KEY`, `OBJECT_STORAGE_SECRET_KEY`).

@@ -2,6 +2,7 @@ import io
 import re
 from typing import List, Dict, Any, Optional
 import pymupdf
+from ..config import settings
 
 
 class DocumentParseResult:
@@ -30,32 +31,39 @@ class DocumentParser:
         except Exception as e:
             raise ValueError(f"Corrupt or invalid PDF file: {e}")
 
-        page_count = len(doc)
-        if page_count == 0:
-            raise ValueError("PDF contains no pages.")
+        try:
+            page_count = len(doc)
+            if page_count == 0:
+                raise ValueError("PDF contains no pages.")
+            if page_count > settings.MAX_PDF_PAGES:
+                raise ValueError(
+                    f"PDF page count ({page_count}) exceeds maximum allowed ({settings.MAX_PDF_PAGES})."
+                )
 
-        pages_data: List[Dict[str, Any]] = []
-        total_text_chars = 0
+            pages_data: List[Dict[str, Any]] = []
+            total_text_chars = 0
 
-        for page_idx in range(page_count):
-            page = doc[page_idx]
-            page_text = page.get_text("text")
-            clean_text = cls.normalize_text(page_text)
-            total_text_chars += len(clean_text)
+            for page_idx in range(page_count):
+                page = doc[page_idx]
+                page_text = page.get_text("text")
+                clean_text = cls.normalize_text(page_text)
+                total_text_chars += len(clean_text)
 
-            # Heuristic heading detection: look for short uppercase or Title Case lines
-            sections: List[str] = []
-            for line in clean_text.split("\n"):
-                stripped = line.strip()
-                if 3 <= len(stripped) <= 60 and (stripped.isupper() or stripped.istitle()):
-                    if not re.match(r"^Page \d+$", stripped, re.IGNORECASE):
-                        sections.append(stripped)
+                # Heuristic heading detection: look for short uppercase or Title Case lines
+                sections: List[str] = []
+                for line in clean_text.split("\n"):
+                    stripped = line.strip()
+                    if 3 <= len(stripped) <= 60 and (stripped.isupper() or stripped.istitle()):
+                        if not re.match(r"^Page \d+$", stripped, re.IGNORECASE):
+                            sections.append(stripped)
 
-            pages_data.append({
-                "page_number": page_idx + 1,
-                "text": clean_text,
-                "sections": sections,
-            })
+                pages_data.append({
+                    "page_number": page_idx + 1,
+                    "text": clean_text,
+                    "sections": sections,
+                })
+        finally:
+            doc.close()
 
         if total_text_chars == 0:
             raise ValueError("Document contains no extractable text. Scanned PDFs without OCR are not supported in MVP.")

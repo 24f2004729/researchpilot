@@ -7,7 +7,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
       POSTGRES_DB: researchpilot
     ports:
       - "5432:5432"
@@ -42,8 +42,8 @@ services:
     command: >
       sh -c "alembic upgrade head && uvicorn services.api.src.main:app --host 0.0.0.0 --port 8000"
     environment:
-      - ENVIRONMENT=production
-      - DATABASE_URL=postgresql+psycopg://postgres:postgrespassword@postgres:5432/researchpilot
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - DATABASE_URL=postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-postgrespassword}@postgres:5432/researchpilot
       - REDIS_URL=redis://redis:6379/0
       - TASK_EXECUTION_MODE=celery
       - OBJECT_STORAGE_DRIVER=local
@@ -53,7 +53,8 @@ services:
       - LLM_PROVIDER=mock
       - LLM_MODEL=gpt-4o-mini
       - USE_RERANKER=true
-      - AUTH_SECRET=production-secret-must-be-min-32-chars-long-secure
+      # Override ENVIRONMENT=production alongside a unique 32+ char AUTH_SECRET in .env before exposing externally
+      - AUTH_SECRET=${AUTH_SECRET:-dev-insecure-secret-key-must-change-in-production-32-chars}
       - PORT=8000
       - HOST=0.0.0.0
       - ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
@@ -76,8 +77,8 @@ services:
     command: >
       celery -A services.api.src.worker.celery_app worker --loglevel=info --concurrency=2
     environment:
-      - ENVIRONMENT=production
-      - DATABASE_URL=postgresql+psycopg://postgres:postgrespassword@postgres:5432/researchpilot
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - DATABASE_URL=postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-postgrespassword}@postgres:5432/researchpilot
       - REDIS_URL=redis://redis:6379/0
       - TASK_EXECUTION_MODE=celery
       - OBJECT_STORAGE_DRIVER=local

@@ -1,15 +1,24 @@
 import os
+import uuid
+import pymupdf
 import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from services.api.src.database import Base
+from services.api.src.config import settings
+from services.api.src.database import Base, get_db
+from services.api.src.main import app, rate_limiter, auth_rate_limiter
 from services.api.src.models.user import User
 from services.api.src.models.workspace import Workspace
 from services.api.src.models.document import Document
 from services.api.src.models.chunk import DocumentChunk
 from services.api.src.models.chat import Conversation
+from services.api.src.services.auth_service import AuthService
 from services.api.src.services.document_service import DocumentService
 from services.api.src.services.chat_service import ChatService
+from services.api.src.schemas.api import QuestionRequest, UserRegisterRequest
+from services.api.src.rag.parser import DocumentParser
 from services.api.src.rag.retrieval.dense import dense_search
 from services.api.src.rag.retrieval.keyword import keyword_search
 from services.api.src.rag.retrieval.hybrid import hybrid_search
@@ -244,3 +253,161 @@ def test_indirect_prompt_injection_boundary():
     prompt = provider._build_context_prompt("What is the algorithm?", [MockChunk()])
     assert '<context_passage id="chunk-test-1"' in prompt
     assert "</context_passage>" in prompt
+
+
+def test_cors_blocks_untrusted_vercel_wildcard_and_adds_security_headers():
+    """Verify untrusted *.vercel.app origins are not granted CORS access and security headers are set."""
+    client = TestClient(app)
+    res = client.get("/health/live", headers={"Origin": "https://evil-attacker.vercel.app"})
+    assert res.status_code == 200
+    assert res.headers.get("access-control-allow-origin") != "https://evil-attacker.vercel.app"
+    assert res.headers.get("x-content-type-options") == "nosniff"
+    assert res.headers.get("x-frame-options") == "DENY"
+
+
+def test_cookie_session_logout_revocation_and_registration_controls(setup_tenants, monkeypatch):
+    """
+    Verify HttpOnly cookie login, /logout JWT revocation, email-enumeration protection,
+    invite-code/registration gating, password bounds, and stricter /auth rate limit.
+    """
+    def _override_db():
+        db = SecSession()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = _override_db
+    rate_limiter.reset()
+    auth_rate_limiter.reset()
+    try:
+        client = TestClient(app)
+        email = f"sec_{uuid.uuid4().hex[:8]}@lab.org"
+
+        # Weak/oversized passwords rejected
+        assert client.post("/api/v1/auth/register", json={"email": email, "password": "short"}).status_code == 422
+        assert client.post("/api/v1/auth/register", json={"email": email, "password": "a" * 80}).status_code == 422
+
+        hashed = AuthService.hash_password("ValidPass123!")
+        assert AuthService.verify_password("a" * 90, hashed) is False
+
+        # Successful registration sets HttpOnly cookie and returns token
+        reg = client.post("/api/v1/auth/register", json={"email": email, "password": "ValidPass123!"})
+        assert reg.status_code == 201
+        token = reg.json()["access_token"]
+        set_cookie = reg.headers.get("set-cookie", "")
+        assert "rp_access_token=" in set_cookie
+        assert "httponly" in set_cookie.lower()
+
+        # Duplicate registration hides target email to prevent enumeration
+        dup = client.post("/api/v1/auth/register", json={"email": email, "password": "ValidPass123!"})
+        assert dup.status_code == 400
+        assert email not in dup.text
+        assert dup.json()["error"]["code"] == "REGISTRATION_FAILED"
+
+        # Cookie-only request authenticates cleanly
+        me_cookie = client.get("/api/v1/auth/me")
+        assert me_cookie.status_code == 200
+        assert me_cookie.headers.get("cache-control") == "no-store"
+
+        # Logout revokes JWT server-side even if Bearer header is replayed later
+        out = client.post("/api/v1/auth/logout", headers={"Authorization": f"Bearer {token}"})
+        assert out.status_code == 204
+        assert client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+        assert client.get("/api/v1/auth/me").status_code == 401
+
+        # Invite code & public registration toggle
+        monkeypatch.setattr(settings, "REGISTRATION_INVITE_CODE", "research-invite-2026")
+        bad_inv = client.post(
+            "/api/v1/auth/register",
+            json={"email": f"inv_{uuid.uuid4().hex[:6]}@lab.org", "password": "ValidPass123!"},
+        )
+        assert bad_inv.status_code == 403
+        assert bad_inv.json()["error"]["code"] == "INVALID_INVITE_CODE"
+
+        monkeypatch.setattr(settings, "ALLOW_PUBLIC_REGISTRATION", False)
+        closed = client.post(
+            "/api/v1/auth/register",
+            json={"email": f"closed_{uuid.uuid4().hex[:6]}@lab.org", "password": "ValidPass123!"},
+        )
+        assert closed.status_code == 403
+        assert closed.json()["error"]["code"] == "REGISTRATION_DISABLED"
+
+        # Stricter auth rate limit enforces 429 and ignores untrusted X-Forwarded-For spoofing
+        monkeypatch.setattr(settings, "TRUST_PROXY_HEADERS", False)
+        orig_auth_limit = auth_rate_limiter.max_requests
+        auth_rate_limiter.max_requests = 2
+        auth_rate_limiter.reset()
+        try:
+            for idx in range(2):
+                r = client.post(
+                    "/api/v1/auth/login",
+                    json={"email": email, "password": "wrong"},
+                    headers={"X-Forwarded-For": f"10.0.0.{idx}"},
+                )
+                assert r.status_code == 401
+            blocked = client.post(
+                "/api/v1/auth/login",
+                json={"email": email, "password": "wrong"},
+                headers={"X-Forwarded-For": "10.0.0.99"},
+            )
+            assert blocked.status_code == 429
+        finally:
+            auth_rate_limiter.max_requests = orig_auth_limit
+            auth_rate_limiter.reset()
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        rate_limiter.reset()
+        auth_rate_limiter.reset()
+
+
+def test_gemini_uses_header_not_url_and_bounds_enforced(monkeypatch):
+    """Verify Gemini sends key via header (no URL leakage) and upload/PDF/question bounds hold."""
+    import httpx
+    from services.api.src.rag.generation.gemini import GeminiLLMProvider
+
+    captured = {}
+
+    class DummyResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "candidates": [{"content": {"parts": [{"text": '{"answer":"ok","citations":[],"insufficient_evidence":false}'}]}}],
+                "usageMetadata": {"promptTokenCount": 5, "candidatesTokenCount": 1},
+            }
+
+    def fake_post(self, url, **kwargs):
+        captured["url"] = url
+        captured["headers"] = kwargs.get("headers") or {}
+        captured["params"] = kwargs.get("params")
+        return DummyResponse()
+
+    monkeypatch.setattr(httpx.Client, "post", fake_post)
+    provider = GeminiLLMProvider(api_key="super-secret-gemini-key")
+    provider.generate("What is Raft?", [])
+    assert captured["headers"].get("x-goog-api-key") == "super-secret-gemini-key"
+    assert not captured["params"]
+    assert "super-secret-gemini-key" not in captured["url"]
+
+    # MIME mismatch rejected
+    with pytest.raises(ValueError):
+        DocumentService.validate_file("notes.txt", b"hello", "text/html")
+
+    # Oversized question rejected
+    with pytest.raises(ValidationError):
+        QuestionRequest(question="x" * 4001)
+
+    # PDF page count limit enforced
+    pdf = pymupdf.open()
+    for _ in range(3):
+        p = pdf.new_page()
+        p.insert_text(pymupdf.Point(50, 72), "Sample page content", fontsize=11)
+    pdf_bytes = pdf.tobytes()
+    pdf.close()
+
+    monkeypatch.setattr(settings, "MAX_PDF_PAGES", 2)
+    with pytest.raises(ValueError) as exc:
+        DocumentParser.parse_pdf(pdf_bytes)
+    assert "page count" in str(exc.value).lower()
