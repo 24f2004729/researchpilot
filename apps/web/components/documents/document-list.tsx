@@ -95,11 +95,11 @@ export const DocumentList: React.FC<Props> = ({
           return (
             <div
               key={doc.id}
-              className={`p-4 flex items-center justify-between hover:bg-slate-50/70 transition-colors ${
+              className={`p-3 flex items-start justify-between gap-2 hover:bg-slate-50/70 transition-colors ${
                 isSelected ? 'bg-blue-50/30' : ''
               }`}
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
                 <button
                   type="button"
                   disabled={!isReady}
@@ -117,20 +117,19 @@ export const DocumentList: React.FC<Props> = ({
                   )}
                 </button>
 
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-slate-900 truncate">{doc.filename}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-semibold text-slate-900 leading-snug break-words" title={doc.filename}>
+                    {doc.filename}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 mt-1.5 tabular-nums">
                     <ProcessingStatusBadge status={doc.status} errorCode={doc.error_code} />
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-slate-500 mt-1">
                     <span>{(doc.size_bytes / 1024).toFixed(1)} KB</span>
-                    {doc.page_count > 0 && <span>• {doc.page_count} pages</span>}
-                    <span>• {new Date(doc.created_at).toLocaleDateString()}</span>
+                    {doc.page_count > 0 && <span>· {doc.page_count}p</span>}
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 ml-4 flex-shrink-0">
+              <div className="flex items-center gap-2 ml-1 flex-shrink-0">
                 {doc.status === 'failed' && (
                   <button
                     type="button"
