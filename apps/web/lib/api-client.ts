@@ -67,6 +67,10 @@ export const api = {
     return request<User>('/auth/me');
   },
 
+  async demoLogin(): Promise<{ access_token: string; user_id: string; email: string; workspace_id: string; workspace_name: string; seeded_documents: number }> {
+    return request('/auth/demo', { method: 'POST' });
+  },
+
   async logout(): Promise<void> {
     return request('/auth/logout', { method: 'POST' });
   },

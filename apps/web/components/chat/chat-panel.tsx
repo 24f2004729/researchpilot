@@ -116,6 +116,29 @@ export const ChatPanel: React.FC<Props> = ({
           onSelectCitation={(c) => setActiveCitation(c)}
         />
 
+        {messages.length === 0 && !isLoading && activeDocuments.some((d) => d.status === 'ready') && (
+          <div className="px-4 py-2 bg-slate-50 border-t border-slate-100">
+            <p className="text-[11px] font-medium text-slate-500 mb-1.5">Try a sample query:</p>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                'What is the range of randomized election timeouts in Raft?',
+                'Compare Size-Tiered vs Leveled compaction in LSM-Trees',
+                'How does HNSW differ from IVFFlat in pgvector?',
+                'What was the stock price of Apple in 2040?',
+              ].map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => handleSendMessage(q)}
+                  className="text-[11px] px-2.5 py-1 rounded-full bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-300 transition-colors"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <MessageComposer
           onSendMessage={handleSendMessage}
           onAbort={handleAbort}

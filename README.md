@@ -41,7 +41,7 @@ Instead of inventing page numbers or hallucinating confident answers when docume
 4. **Verify Every Claim in One Click**: Click any inline citation badge under **Grounding Citations** to open the **Citation Inspector**, showing the source filename, page number, verbatim quoted excerpt, and validation status.
 5. **Refuse Unsupported Queries Honestly**: When a question cannot be answered from your uploaded corpus — including adversarial questions disguised with real paper keywords — ResearchPilot abstains rather than fabricating an answer.
 
-> See the **[Usage & Prompting Guide](docs/usage_guide.md)** for a full walkthrough, ready-to-use prompts (summaries, cross-doc comparisons, exact lookups), and tips for offline `mock-grounded-v1` vs live Gemini/Ollama LLMs.
+> Click **Launch Demo Lab (3 Papers)** on `/login` for instant zero-signup access with Raft, LSM-Tree, and HNSW papers pre-seeded (see **[DEMO_GUIDE.md](DEMO_GUIDE.md)**). Also see the **[Usage & Prompting Guide](docs/usage_guide.md)** for a full walkthrough, ready-to-use prompts (summaries, cross-doc comparisons, exact lookups), and tips for offline `mock-grounded-v1` vs live Gemini/Ollama LLMs.
 
 ### Key API & Application Capabilities
 

@@ -12,6 +12,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -35,6 +36,20 @@ export default function LoginPage() {
     }
   };
 
+  const handleDemoLaunch = async () => {
+    setDemoLoading(true);
+    setError(null);
+    try {
+      const res = await api.demoLogin();
+      auth.setUser({ id: res.user_id, email: res.email, created_at: new Date().toISOString() });
+      router.push(`/workspaces/${res.workspace_id}`);
+    } catch (err: any) {
+      setError(err.message || 'Could not launch demo workspace.');
+    } finally {
+      setDemoLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
       <div className="max-w-md w-full">
@@ -47,6 +62,36 @@ export default function LoginPage() {
           <p className="text-sm text-slate-500 mt-1">
             Source-grounded AI research assistant with verified citations
           </p>
+        </div>
+
+        {/* 1-Click Demo Lab Card */}
+        <div className="mb-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl border border-blue-200 p-5 shadow-sm">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center flex-shrink-0">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-slate-900">Instant Demo Lab</h2>
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-blue-700 bg-white border border-blue-200 px-2 py-0.5 rounded-full">
+                  No Signup
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                Opens a pre-seeded workspace with 3 technical papers (Raft, LSM-Tree, HNSW) to test cited RAG answers and abstention. First cold start takes ~15s.
+              </p>
+              <button
+                type="button"
+                onClick={handleDemoLaunch}
+                disabled={demoLoading || loading}
+                className="w-full mt-3 inline-flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-sm"
+              >
+                {demoLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{demoLoading ? 'Seeding demo papers...' : 'Launch Demo Lab (3 Papers)'}</span>
+                {!demoLoading && <ArrowRight className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Card */}

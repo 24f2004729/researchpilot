@@ -147,6 +147,11 @@ export default function WorkspaceDetailPage() {
               <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-mono">
                 {documents.filter((d) => d.status === 'ready').length} ready
               </span>
+              {workspace?.name === 'Distributed Systems Demo Lab' && (
+                <span className="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full font-medium">
+                  Demo Lab (mock-grounded-v1)
+                </span>
+              )}
             </div>
             <p className="text-[11px] text-slate-400 font-mono">Tenant ID: {workspaceId.slice(0, 8)}</p>
           </div>
