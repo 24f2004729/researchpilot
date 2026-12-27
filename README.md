@@ -8,6 +8,7 @@
 [![Citation Validity](https://img.shields.io/badge/Citation%20Validity-100%25-success.svg)](docs/evaluation_report.md)
 [![Abstention Accuracy](https://img.shields.io/badge/Abstention%20Accuracy-97.5%25-blueviolet.svg)](docs/evaluation_report.md)
 [![p50 Latency](https://img.shields.io/badge/p50%20Latency-41.9ms-orange.svg)](docs/evaluation_report.md)
+[![Live on Vercel](https://img.shields.io/badge/Vercel-Live%20Demo-black?style=flat&logo=vercel&logoColor=white)](https://researchpilot-eosin.vercel.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 > **ResearchPilot** is a full-stack, multi-document AI research assistant built to answer complex questions across uploaded PDFs and technical documents **with verifiable inline citations, hybrid vector + keyword retrieval, and honest abstention when evidence is missing**.
@@ -220,7 +221,7 @@ docker-compose up --build
 ```
 
 ### Option C: Unified Vercel Services Cloud Deployment (`vercel.json`)
-- **Production Deployment**: [`https://researchpilot-eosin.vercel.app`](https://researchpilot-eosin.vercel.app) (Vercel Hobby `$0` tier behind Vercel Authentication / SSO Deployment Protection; verified `READY` across the Next.js `15.5.29` `frontend` service and Python `3.12` FastAPI `backend` service running `LLM_PROVIDER=mock` and local CPU embeddings).
+- **Production Deployment**: [`https://researchpilot-eosin.vercel.app`](https://researchpilot-eosin.vercel.app) (publicly accessible on Vercel Hobby `$0` tier; verified `READY` across the Next.js `15.5.29` `frontend` service and Python `3.12` FastAPI `backend` service running `LLM_PROVIDER=mock` and local CPU embeddings).
 - See [`docs/deployment.md`](docs/deployment.md) for Vercel environment configuration, Render/Docker self-hosting steps, and durable Postgres/S3 production setup.
 
 ---
