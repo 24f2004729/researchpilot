@@ -8,8 +8,9 @@ from ...config import settings
 
 logger = logging.getLogger(__name__)
 
-# Global model cache to avoid re-initializing weights on every request
+# Global model cache to avoid re-initializing weights (or retrying failed downloads) on every request
 _GLOBAL_LOCAL_EMBEDDER = None
+_GLOBAL_INIT_ATTEMPTED = False
 
 
 class LocalEmbeddingProvider(BaseEmbeddingProvider):
@@ -27,10 +28,20 @@ class LocalEmbeddingProvider(BaseEmbeddingProvider):
         self._init_embedder()
 
     def _init_embedder(self) -> None:
-        global _GLOBAL_LOCAL_EMBEDDER
-        if _GLOBAL_LOCAL_EMBEDDER is not None:
+        global _GLOBAL_LOCAL_EMBEDDER, _GLOBAL_INIT_ATTEMPTED
+        if _GLOBAL_INIT_ATTEMPTED:
             self._embedder = _GLOBAL_LOCAL_EMBEDDER
             return
+
+        _GLOBAL_INIT_ATTEMPTED = True
+
+        # Redirect model caches to writable /tmp on read-only serverless runtimes (Vercel)
+        if os.environ.get("VERCEL") == "1":
+            os.environ.setdefault("HF_HOME", "/tmp/huggingface")
+            os.environ.setdefault("HUGGINGFACE_HUB_CACHE", "/tmp/huggingface/hub")
+            os.environ.setdefault("FASTEMBED_CACHE_PATH", "/tmp/fastembed_cache")
+            for cache_path in ("/tmp/fastembed_cache", "/tmp/huggingface/hub"):
+                os.makedirs(cache_path, exist_ok=True)
 
         try:
             from sentence_transformers import SentenceTransformer
